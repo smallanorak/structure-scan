@@ -2,13 +2,19 @@
 
 > 用于 GitHub / Gitee 仓库主页、发布帖与对外介绍。口径与 README 一致，不夸大收益、不承诺胜率。
 
-## 仓库一句话描述（About）
+## 仓库描述（About，GitHub / Gitee 已设置）
 
-本地运行的 A 股结构选股与持仓提醒工具：三级周期扫描、买点价位、止损目标、多通道推送与复盘归因，数据留在本机，不接券商、不下单。
+本地结构选股与持仓提醒工具：全A主板扫描 → 六维打分+五道闸 → 缠论结构判定 → 可执行价位；多通道到价提醒与每日复盘归因，纯 Python 标准库、数据留本机，不接券商不下单。
+
+备用短版（有字数限制时用）：本地运行的 A 股结构选股与持仓提醒工具：三级周期扫描、买点价位、止损目标、多通道推送与复盘归因，数据留在本机，不接券商、不下单。
 
 ## Topics（标签）
 
-`stock-selection` `technical-analysis` `python` `local-first` `portfolio-tracker` `backtest` `a-share` `self-hosted` `sqlite` `open-source`
+GitHub 已设置 14 个：
+
+`a-share` `backtest` `chan-theory` `local-first` `open-source` `portfolio-tracker` `price-alert` `python` `self-hosted` `sqlite` `stock-analysis` `stock-screener` `technical-analysis` `windows`
+
+Gitee 的仓库标签无 API 写入能力，需在仓库设置页手工填同一组。
 
 ## 发布帖（完整长版，适合 README 置顶 / 掘金 / 知乎专栏）
 
