@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>系统评分榜 · 结构选股台</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#232b36;--text:#e6edf3;--dim:#8b98a5;
+      --blue:#a8c4ff;--gold:#d4a017;--green:#7ad19a;--red:#ff8f8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-decoration:none}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:17px;margin:0}
+.pill{padding:2px 9px;border-radius:20px;background:#1b2430;color:var(--dim);font-size:12px}
+.pill b{color:var(--text)}
+.spacer{flex:1}
+.wrap{display:flex;gap:14px;padding:14px;align-items:flex-start}
+.list{flex:1;min-width:0}
+.panel{width:470px;position:sticky;top:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--dim);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px}
+td{padding:7px 8px;border-bottom:1px solid #1b222c;vertical-align:middle}
+tr.row{cursor:pointer}
+tr.row:hover{background:#1a2230}
+tr.row.on{background:#1d2735}
+.tag{padding:1px 7px;border-radius:5px;font-size:11px;background:#22304a;color:var(--blue)}
+.tag.core{background:#1b3a2f;color:var(--green)}
+.tag.cand{background:#22303f;color:#8fb8d8}
+.tag.none{background:#2a2418;color:#d9a441}
+.tag.ok{background:#1b3a2f;color:var(--green)}
+.tag.no{background:#3a1f1f;color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.dim{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:12px}
+.dim .l{width:96px;color:var(--dim);flex:none}
+.dim .bar{flex:1;height:6px;border-radius:3px;background:#1e2733;overflow:hidden}
+.dim .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6b4f,#7ad19a)}
+.dim .v{width:26px;text-align:right;color:var(--text);flex:none}
+.dim .w{width:30px;text-align:right;color:#5b6577;font-size:10px;flex:none}
+.why{color:var(--dim);font-size:11px;margin:-2px 0 6px 104px}
+.empty{color:var(--dim);padding:30px;text-align:center}
+.btn{padding:7px 14px;border-radius:8px;border:1px solid #2f4570;background:#22304a;color:var(--blue);cursor:pointer;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{color:#5b6577;font-size:11px}
+.err{color:var(--red);font-size:12px}
+.banner{background:#39301a;border:1px solid #7a5f27;color:#ffd98c;border-radius:9px;padding:9px 12px;font-size:12px;margin-bottom:12px;line-height:1.6}
+.banner b{color:#ffe9b0}
+.kv{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin:6px 0}
+.kv b{color:var(--text);font-weight:600}
+@media(max-width:980px){
+  .wrap{flex-direction:column;padding:10px}
+  .panel{width:100%;position:static}
+  .list{width:100%;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>系统评分榜 <span class="note">结构选股台</span></h1>
+  <a href="/?token=" id="back">← 今日推荐</a>
+  <span class="pill">池内 <b id="s-total">–</b></span>
+  <span class="pill" title="入选 = 过完全部五道闸；不凑数、不按前 N 只截断">入选 <b id="s-pick">–</b></span>
+  <span class="pill">核心 <b id="s-core">–</b></span>
+  <span class="pill">候选 <b id="s-cand">–</b></span>
+  <span class="pill">评分于 <b id="s-at">–</b></span>
+  <span class="spacer"></span>
+  <button class="btn" id="btnOnly" onclick="toggleOnly()">只看入选</button>
+  <button class="btn" id="btnRun" onclick="runScore()">重新评分</button>
+</header>
+
+<div class="wrap">
+  <div class="list">
+    <div class="banner" id="banner"></div>
+    <table>
+      <thead><tr>
+        <th style="width:34px">#</th><th>股票</th><th style="width:58px">总分</th>
+        <th style="width:54px">base</th><th style="width:54px" title="设计口径 9 维（缺的三维按中性 3 分补），只作对照，不参与分档">9维</th><th style="width:78px">档次</th><th style="width:46px">置信</th>
+        <th style="width:96px">估值依据</th><th style="width:96px" title="三维闸/质量底线/总分闸/位置闸/确定性闸">五闸</th><th style="width:88px">行业</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="10" class="empty">载入中…</td></tr></tbody>
+    </table>
+    <div class="note" style="margin-top:10px">
+      点任意一行看 9 维明细与论据。榜单只排序、只算闸，不做买卖决定；全部为技术结构分析，不构成投资建议。
+    </div>
+  </div>
+  <div class="panel"><div class="card" id="detail"><div class="empty">点一只票看明细</div></div></div>
+</div>
+
+<script>
+const QS = new URLSearchParams(location.search);
+const TOKEN = QS.get('token') || '';
+const HDR = () => ({'Content-Type':'application/json','X-Token':TOKEN});
+const el = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cls = v => (v==null? '' : (v>0?'up':(v<0?'down':'')));
+let S = {rows:[], cur:null, meta:{}, only:false};
+
+const GATE_NAME = {must:'三维闸', base:'质量底线', total:'总分闸', pos:'位置闸', conf:'确定性闸'};
+const TIER_LABEL = {core:'核心池', candidate:'候选池', '':'未入档'};
+const BASIS_LABEL = {hist:'自身历史分位', peer:'同行业中位数', price:'价格分位≠估值', missing:'数据缺失'};
+const DIM_ORDER = ['quality','demand','valuation','moat','catalyst','return','policy','supply','society'];
+const DIM_LABEL = {policy:'政策与制度', demand:'需求景气', supply:'供给与产能', moat:'竞争壁垒',
+  quality:'经营质量', valuation:'估值安全边际', return:'股东回报', society:'社会与消费结构', catalyst:'近期催化'};
+const DIM_W = {quality:26.7, demand:20, valuation:20, moat:13.3, catalyst:13.3, return:6.7,
+  policy:0, supply:0, society:0};
+
+async function api(path, opt){
+  const r = await fetch(path, Object.assign({headers:HDR()}, opt||{}));
+  const j = await r.json().catch(()=>({error:'返回不是 JSON'}));
+  if(!r.ok || j.error) throw new Error(j.error || ('HTTP '+r.status));
+  return j;
+}
+
+function bannerHtml(meta){
+  const b = meta || {};
+  const unchecked = Array.isArray(b.veto_unchecked) ? b.veto_unchecked.length : 0;
+  const th = b.thresholds || {};
+  const sens = th.sensitivity || {};
+  const bt = Array.isArray(sens.by_total) ? sens.by_total : [];
+  const bb = Array.isArray(sens.by_base) ? sens.by_base : [];
+  const fl = sens.fails || {};
+  const sline = (bt.length || bb.length)
+    ? `<br><b>闸线敏感性</b>（一次只挪一条，其余不动）：` +
+      (bt.length ? `总分闸 ${bt.map(s => `${s.total_min}→${s.picks}只`).join(' ')}` : '') +
+      (bb.length ? `｜候选底分 ${bb.map(s => `${s.cand_base}→${s.picks}只`).join(' ')}` : '') +
+      (fl.must != null
+        ? `<br><b>为什么只有这么几只</b>（共 ${sens.n || b.total} 只）：三维闸卡 ${fl.must} 只、质量底线卡 ${fl.base} 只、` +
+          `总分闸卡 ${fl.total} 只、位置闸卡 ${fl.pos} 只、确定性闸卡 ${fl.conf} 只。` +
+          `<b>决定入选数量的是三维闸与质量底线，不是总分闸 —— 把总分闸降到 65 一只都不会多。</b>`
+        : '')
+    : '';
+  return `<b>这是规则化自动评分，不是研究结论。</b>入选 = 过完全部五道闸，<b>过闸多少就选多少，不凑数</b>；
+    其余按分数排在下面供你对照。
+    质量/需求用东财季报（三季报 ROE 已×4/3 年化），估值用池内同业中位数（≥4 只）或近 3 年价格分位（上限 3 分）。
+    <br><b>口径提示：表格里的分是 6 维重加权</b> —— 政策/供给/社会结构三维没有稳定数据源，
+    <b>恒记中性并从分母里剔除</b>（可测维度按原比例摊成 100），所以"全 3 分 = 60"依然成立。
+    设计口径是 9 维；<b>「9维」列</b>是缺的三维按中性 3 分补齐后的对照分，<b>只作对照，不参与分档</b>。
+    置信 A/B/C 表示<b>数据完整度</b>（A = 财务三项齐 + 估值有同业 PE 基数；只有价格分位的最高给 B），不是人为确认。
+    ${unchecked ? `<br><b>注意：政策限制、产能过剩等 ${unchecked} 项否决没有数据源，自动模式下不检查</b> ——
+      "没扣分"不等于"没风险"，游戏/教育/地产/光伏这类政策敏感行业请自己补一眼。` : ''}
+    ${sline}`;
+}
+
+async function load(){
+  try{
+    const j = await api('/api/v2/pool/auto');
+    S.rows = j.rows || []; S.meta = j;
+    el('s-total').textContent = j.total || 0;
+    el('s-pick').textContent = j.picks_count ?? ((j.core||0)+(j.candidate||0));
+    el('s-core').textContent = j.core || 0;
+    el('s-cand').textContent = j.candidate || 0;
+    el('s-at').textContent = j.generated_at || '—';
+    el('banner').innerHTML = bannerHtml(j);
+    render();
+    if(!S.cur && S.rows.length) open(S.rows[0].code);
+  }catch(e){
+    el('rows').innerHTML = `<tr><td colspan="9" class="empty">${esc(e.message)}</td></tr>`;
+    el('banner').innerHTML = '还没有评分结果。点右上「重新评分」跑一次（150 只约 1–2 分钟）。';
+  }
+}
+
+// 入选口径：过闸多少就是多少，页面不按名次截断；"只看入选"只是视图过滤。
+function isPick(r){ return r.tier === 'core' || r.tier === 'candidate'; }
+
+function toggleOnly(){
+  S.only = !S.only;
+  el('btnOnly').textContent = S.only ? `看全部 ${(S.meta&&S.meta.total)||''} 名` : '只看入选';
+  el('btnOnly').style.background = S.only ? '#1e3a2f' : '';
+  render();
+}
+
+function gateChips(gates){
+  // 紧凑显示：五个符号，明细放 title。以前每个闸名都写全，在表格里逐字换行看不清。
+  return (gates||[]).map(g => `<span class="tag ${g.ok?'ok':'no'}" title="${esc((g.name||g.key)+'：'+(g.detail||''))}">${g.ok?'✓':'✗'}</span>`).join('');
+}
+
+function render(){
+  const list = S.only ? S.rows.filter(isPick) : S.rows;
+  const rows = list.map(r => `<tr class="row ${r.code===S.cur?'on':''}" onclick="open('${r.code}')">
+    <td>${r.rank}</td>
+    <td><b>${esc(r.name)}</b><div class="note">${r.code}</div></td>
+    <td style="color:${r.total>=70?'#7ad19a':'#8b98a5'}"><b>${r.total}</b></td>
+    <td>${r.base}</td>
+    <td class="note" title="设计口径 9 维；缺的政策/供给/社会结构按中性 3 分补">${r.base9 != null ? r.base9 : '—'}</td>
+    <td><span class="tag ${r.tier==='core'?'core':(r.tier==='candidate'?'cand':'none')}">${TIER_LABEL[r.tier||'']||'未入档'}</span></td>
+    <td>${r.confidence}</td>
+    <td class="note">${BASIS_LABEL[r.valuation_basis]||r.valuation_basis}</td>
+    <td>${gateChips(r.gates)}</td>
+    <td class="note">${esc(r.industry||'—')}</td>
+  </tr>`).join('');
+  el('rows').innerHTML = rows || `<tr><td colspan="10" class="empty">${
+    S.only ? '今天没有票过全部五道闸——这是正常结果，不是故障。点「看全部」按分数排着看。' : '暂无数据'}</td></tr>`;
+}
+
+function dimRows(r){
+  return DIM_ORDER.map(k => {
+    const v = (r.dims||{})[k] ?? 0;
+    const w = DIM_W[k];
+    const note = (r.notes||{})[k] || '';
+    // 无数据源的维度（权重 0）：不画进度条，避免"有 3 分看着像参与了计分"
+    const body = w
+      ? `<span class="bar"><i style="width:${(v/5*100).toFixed(0)}%"></i></span><span class="v">${v}</span><span class="w">${w.toFixed(0)}</span>`
+      : `<span class="bar" style="opacity:.25"><i style="width:0"></i></span><span class="v" style="color:#4a5462">—</span><span class="w">0</span>`;
+    return `<div class="dim">
+      <span class="l" style="${w?'':'color:#4a5462'}">${DIM_LABEL[k]}</span>
+      ${body}
+    </div>${note?`<div class="why">${esc(note)}</div>`:''}`;
+  }).join('');
+}
+
+function open(code){
+  S.cur = code; render();
+  const r = S.rows.find(x => x.code === code);
+  if(!r) return;
+  const th = r.thesis || {};
+  const q = r.quote || {}, f = r.fund || {};
+  const veto = Object.keys(r.vetoes||{}).length
+    ? `<div class="err">否决命中：${esc(r.veto_hits.join('；'))}</div>` : '';
+  el('detail').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+      <div><b style="font-size:16px">${esc(r.name)}</b> <span class="note">${r.code}</span></div>
+      <span class="tag ${r.tier==='core'?'core':(r.tier==='candidate'?'cand':'none')}">${TIER_LABEL[r.tier||'']||'未入档'}</span>
+    </div>
+    <div class="kv">
+      <span>总分 <b style="color:#7ad19a">${r.total}</b></span><span>base <b>${r.base}</b></span>
+      <span>置信 <b>${r.confidence}</b></span><span>拥挤乘数 <b>${r.crowd}</b></span>
+    </div>
+    <div class="kv">
+      <span>现价 <b>${q.price ?? '—'}</b></span><span>PE <b>${q.pe ?? '—'}</b></span>
+      <span>PB <b>${q.pb ?? '—'}</b></span><span>换手 <b>${q.turnover ?? '—'}%</b></span>
+      <span>市值 <b>${q.total_cap ?? '—'} 亿</b></span>
+    </div>
+    <div class="note" style="margin:2px 0 6px">近 40 周回撤 <b>${r.drawdown==null?'—':r.drawdown+'%'}</b>
+      —— 不复权口径，除权除息会让这个数偏大，<b>只作参考、不参与否决</b>。</div>
+    <div class="kv">
+      <span>ROE 年化 <b>${f.roe_annual==null?'—':f.roe_annual.toFixed(1)+'%'}</b></span>
+      <span>营收同比 <b>${f.ystz==null?'—':f.ystz.toFixed(1)+'%'}</b></span>
+      <span>毛利率 <b>${f.gm==null?'—':f.gm.toFixed(1)+'%'}</b></span>
+      <span>每股现金流 <b>${f.cfps ?? '—'}</b></span>
+    </div>
+    <div class="note" style="margin:2px 0 10px">六维权重（合计 100）：质量 27 · 需求 20 · 估值 20 · 壁垒 13 · 催化 13 · 回报 7。
+      另三维（政策 15 / 供给 8 / 社会 2）无数据源，已从分母剔除并显示为 0 权重。</div>
+    ${dimRows(r)}
+    ${veto}
+    ${r.core_downgraded ? `<div class="err" style="background:#39301a;border-color:#7a5f27;color:#ffd98c">
+      核心档被降为候选：${esc(r.core_downgraded)}</div>` : ''}
+    ${r.valuation_basis === 'price' ? `<div class="note" style="margin:2px 0 6px">
+      估值这一档用的是<b>近 3 年价格分位</b>——它衡量"现在比过去三年便宜/贵"，<b>不是 PE/PB 估值</b>，
+      上限只有 3 分，也不能单独把一只票撑进核心档。</div>` : ''}
+    <div style="margin-top:10px;border-top:1px solid #232b34;padding-top:8px">
+      <div class="note">论据（机器生成，只写数据事实 + 可证伪条件）</div>
+      <div style="font-size:12px;margin-top:4px"><b>为什么是它：</b>${esc(th.claim||'')}</div>
+      <div style="font-size:12px"><b>可能错在哪：</b>${esc(th.why_wrong||'')}</div>
+      <div style="font-size:12px"><b>什么情况下推翻：</b>${esc(th.kill_when||'')}</div>
+      <div style="font-size:12px"><b>复核截止：</b>${esc(th.kill_by||'')}</div>
+    </div>
+    <div class="note" style="margin-top:10px">
+      五道闸：${(r.gates||[]).map(g=>`${GATE_NAME[g.key]}${g.ok?'✓':'✗'}${g.detail?'（'+esc(g.detail)+'）':''}`).join(' · ')}
+    </div>
+    <div class="note" style="margin-top:6px">估值：${esc(r.valuation_detail||'')}</div>`;
+}
+
+async function runScore(){
+  const btn = el('btnRun');
+  btn.disabled = true; btn.textContent = '评分中…';
+  el('rows').innerHTML = `<tr><td colspan="9" class="empty">正在拉行情/财务/周线并评分，150 只约 1–2 分钟…</td></tr>`;
+  try{
+    const r = await api('/api/v2/pool/autoscore', {method:'POST', body:JSON.stringify({})});
+    await load();
+    if(r && typeof r.picks_count === 'number'){
+      el('banner').innerHTML = bannerHtml(S.meta) +
+        `<br><span style="color:#7ad19a">本次评分完成：池内 ${r.total} 只，入选 ${r.picks_count} 只（核心 ${r.core} / 候选 ${r.candidate}）。过闸多少就是多少，不凑数。</span>`;
+    }
+  }catch(e){
+    el('rows').innerHTML = `<tr><td colspan="9" class="empty">${esc(e.message)}</td></tr>`;
+  }finally{
+    btn.disabled = false; btn.textContent = '重新评分';
+  }
+}
+
+el('back').href = '/?token=' + encodeURIComponent(TOKEN);
+load();
+</script>
+</body>
+</html>

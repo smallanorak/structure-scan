@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>投机池 · 结构选股台</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{--bg:#0e1116;--card:#161b22;--card2:#1c232c;--line:#252d38;--txt:#e6edf3;
+--dim:#8b98a5;--up:#e5484d;--down:#2f9e44;--gold:#d4a017;--blue:#4a8cff;--warn:#ffa94d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-size:14px;line-height:1.55;
+font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(14,17,22,.94);
+backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 20px}
+.hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;max-width:1280px;margin:0 auto}
+h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+.spacer{flex:1}
+a.nav{color:var(--dim);text-decoration:none;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:7px}
+a.nav:hover{color:var(--txt);border-color:#3a4a63}
+button.act{padding:5px 12px;border-radius:7px;border:1px solid #2f4570;background:#22304a;
+color:#a8c4ff;cursor:pointer;font-size:13px}
+button.act:disabled{opacity:.5;cursor:default}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 90px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+h4{margin:0 0 10px;font-size:13px;color:var(--dim);font-weight:500;letter-spacing:.4px}
+.warn{background:#1c1a14;border-left:3px solid var(--warn);padding:8px 12px;border-radius:6px;
+font-size:12px;color:#c9bda4;margin-bottom:10px}
+.crit{background:#1a1416;border-left:3px solid var(--up);padding:8px 12px;border-radius:6px;
+font-size:13px;color:#f2c2c2;margin-bottom:10px}
+.temp{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end}
+.big{font-size:30px;font-weight:600;line-height:1.1}
+.big small{font-size:12px;color:var(--dim);font-weight:400;margin-left:4px}
+.kv{font-size:12px;color:var(--dim)}
+.kv b{color:var(--txt);font-size:15px;font-weight:600}
+.bar{height:8px;border-radius:5px;background:#0f141a;border:1px solid var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2f9e44,#d4a017,#e5484d)}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#151c25;color:var(--dim);font-weight:500;white-space:nowrap}
+td code{color:var(--dim);font-size:11px}
+.tag{display:inline-block;padding:1px 7px;border-radius:8px;border:1px solid var(--line);
+font-size:11px;color:var(--dim);margin-left:4px}
+.tag.ok{border-color:#2f5a34;color:#8ad49a;background:#1f2b1f}
+.tag.no{border-color:#5a2020;color:#e59a9a;background:#1f1414}
+.tag.q{border-color:#5a451a;color:var(--gold);background:#2a2112}
+.up{color:var(--up)}.down{color:var(--down)}.dim{color:var(--dim)}
+.empty{padding:16px;color:var(--dim);font-size:13px;text-align:center}
+.buy{color:#8ad49a;font-weight:600}
+.note{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.6}
+footer{max-width:1280px;margin:0 auto;padding:0 20px 40px;font-size:11px;color:var(--dim)}
+@media(max-width:720px){.hrow{gap:8px}h1{font-size:15px}.big{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="hrow">
+  <h1>投机池</h1>
+  <span class="dim" style="font-size:12px" id="stamp">—</span>
+  <div class="spacer"></div>
+  <a class="nav" href="/?token=" id="backlink">← 主面板</a>
+  <a class="nav" href="/board?token=" id="boardlink">决策总表</a>
+  <button class="act" id="btnScan" onclick="scan()">现在扫描</button>
+</div></header>
+
+<main>
+  <div id="verdictBox" style="margin-bottom:14px"></div>
+  <div class="sec" id="emoSec"><h4>情绪温度</h4><div class="empty">读取中…</div></div>
+  <div class="sec">
+    <h4>首板回踩候选（可条件单化，不含打板）</h4>
+    <div id="candBox"><div class="empty">读取中…</div></div>
+  </div>
+  <div class="sec">
+    <h4>前向跟踪（这些候选后来怎么样了）</h4>
+    <div id="trackBox"><div class="empty">读取中…</div></div>
+  </div>
+  <div class="sec">
+    <h4>龙虎榜（资金进场的公开证据）</h4>
+    <div id="lhbBox"><div class="empty">读取中…</div></div>
+  </div>
+  <div class="sec">
+    <h4>淘汰明细（系统看见了，但判它不合格）</h4>
+    <div id="rejBox"><div class="empty">—</div></div>
+  </div>
+  <div class="sec" id="gapSec"><h4>数据缺口（照实写，不用它做决策依据）</h4><div id="gapBox" class="note">—</div></div>
+</main>
+<footer>
+  <p>投机池与主池（评分榜 / 决策总表）<b>完全隔离</b>：不进评分、不进「今日可执行」、不进每日推荐推送。
+  这里只回答"市场热不热、有没有能挂条件单的短线位置"，不给连板目标，不做打板。</p>
+  <p>以上为技术结构分析，不构成投资建议。</p>
+</footer>
+
+<script>
+const TOKEN = new URLSearchParams(location.search).get('token') || localStorage.getItem('tk') || '';
+if (TOKEN) localStorage.setItem('tk', TOKEN);
+document.getElementById('backlink').href = '/?token=' + TOKEN;
+document.getElementById('boardlink').href = '/board?token=' + TOKEN;
+const HDR = () => ({'X-Token': TOKEN, 'Content-Type': 'application/json'});
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f2 = v => (v == null ? '—' : Number(v).toFixed(2));
+const pct = v => (v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%');
+const cls = v => (v == null ? 'dim' : v > 0 ? 'up' : v < 0 ? 'down' : 'dim');
+const yi = v => (v == null ? '—' : (v / 1e8).toFixed(2) + ' 亿');
+
+function verdictBox(v, push){
+  if(!v) return '';
+  const color = v.level === 'stop' ? '#e5484d' : v.level === 'go' ? '#2f9e44' : '#d4a017';
+  const bg = v.level === 'stop' ? '#1a1416' : v.level === 'go' ? '#12201a' : '#1c1a14';
+  const p = push && push.why
+    ? `<div style="font-size:12px;color:#8b8b8b;margin-top:6px">推送：${push.sent ? '已发' : '未发'} · ${esc(push.why)}</div>`
+    : '';
+  return `<div style="background:${bg};border-left:4px solid ${color};padding:11px 14px;border-radius:8px;
+    font-size:14px;color:${color};font-weight:500">${esc(v.text)}${p}</div>`;
+}
+
+function emoSec(e){
+  if(!e) return '<h4>情绪温度</h4><div class="empty">还没有快照</div>';
+  const warn = e.prev_avg_pct == null
+    ? '<div class="warn">昨日涨停股今日表现：<b>无基准</b>（本地留痕从今天开始，明天起才有这个数）。</div>'
+    : (e.prev_avg_pct < -2
+        ? `<div class="crit">昨日涨停股今日平均 <b>${pct(e.prev_avg_pct)}</b>（样本 ${e.prev_sample}）——接力断裂，别开新仓。</div>`
+        : `<div class="kv">昨日涨停股今日平均 <b class="${cls(e.prev_avg_pct)}">${pct(e.prev_avg_pct)}</b>（样本 ${e.prev_sample}）</div>`);
+  return `<h4>情绪温度 · ${esc(e.date)}</h4>
+  <div class="temp">
+    <div><div class="big">${e.limit_up_n}<small>涨停</small></div><div class="kv">跌停 ${e.limit_down_n}</div></div>
+    <div><div class="big">${e.max_streak}<small>最高连板</small></div><div class="kv">留痕起算，缺日会低估</div></div>
+    <div><div class="big">${e.score}<small>/100 ${esc(e.band)}</small></div>
+    <div class="kv" style="max-width:520px">
+      <div class="bar"><i style="width:${Math.max(2, Math.min(100, e.score))}%"></i></div>
+    </div>
+  </div>
+  <div style="margin-top:10px">${warn}</div>
+  <div class="note">当前口径：${esc(e.advice)}</div>`;
+}
+
+function candTable(rows){
+  if(!rows || !rows.length){
+    return `<div class="empty">今天没有同时满足条件的票（不是故障）。<br>
+      常见原因：涨停里多是连板/换手超 15%/流通盘太大太小/启动前振幅过大。<br>
+      下拉看「淘汰明细」能对上是哪一条卡掉的。</div>`;
+  }
+  const tr = rows.map(r => `<tr>
+    <td>${esc(r.name)}<br><code>${esc(r.code)}</code></td>
+    <td>${f2(r.price)}<br><span class="dim">${pct(r.pct)}</span></td>
+    <td class="buy">${f2(r.buy_low)} – ${f2(r.buy_high)}</td>
+    <td>${f2(r.stop)}</td>
+    <td>${f2(r.target)}</td>
+    <td>${r.turnover == null ? '—' : r.turnover.toFixed(1) + '%'}<br><span class="dim">${yi(r.amount)}</span></td>
+    <td>${r.float_cap ? r.float_cap.toFixed(0) + ' 亿' : '—'}</td>
+    <td>${r.seal ? yi(r.seal) : '—'}</td>
+    <td>${r.amp60 == null ? '—' : r.amp60 + '%'}<br><span class="dim">量比 ${r.vol_ratio == null ? '—' : r.vol_ratio}</span></td>
+    <td>${r.thematic === 'unknown'
+        ? '<span class="tag q">题材待人工确认</span>'
+        : esc(r.thematic) + ` <span class="tag">同题材 ${r.thematic_n || 1} 只</span>`}
+        ${r.lhb ? `<br><span class="tag ok">龙虎榜 净买 ${yi(r.lhb.net)}</span>` : ''}</td>
+  </tr>`).join('');
+  return `<table><tr><th>股票</th><th>涨停价</th><th>回踩买入区</th><th>止损</th><th>目标</th>
+    <th>换手/成交额</th><th>流通市值</th><th>封单</th><th>60 日振幅</th><th>题材</th></tr>${tr}</table>
+  <div class="note">
+    怎么用：<b>不追涨停</b>。次日把买单挂在「回踩买入区」，没打到就不做（不降标准追）。
+    成交后止损设在「止损」列，最多持 ${rows[0] && rows[0].hold_days ? rows[0].hold_days : 3} 个交易日，
+    到期不管盈亏都走；期间<b>断板当日收盘前必走</b>。单票 ≤10%，短线总仓位 ≤20%。<br>
+    止损锚定在涨停日最低价下方，但离买入区上沿最多 -7%（有的票涨停日最低价离实体很远，不截断就不是短线了）。
+  </div>`;
+}
+
+function trackBox(t){
+  if(!t || (!t.n && !t.pending_n)) return '<div class="empty">还没有候选留痕，从今天开始积累</div>';
+  const head = `<div class="kv" style="margin-bottom:8px">
+    候选留痕 <b>${(t.n || 0) + (t.pending_n || 0)}</b> 条 · 已走完 <b>${t.closed_n}</b> · 待走完 ${t.pending_n}
+    ${t.win_rate != null ? ` ｜ 胜率 <b>${t.win_rate}%</b> · 平均 <b class="${cls(t.avg_pnl)}">${pct(t.avg_pnl)}</b>` : ''}
+    ${t.trigger_rate != null ? ` ｜ 触发率 ${t.trigger_rate}%` : ''}</div>`;
+  const rows = (t.rows || []).slice().reverse().map(r => `<tr>
+    <td>${esc(r.date)}</td><td>${esc(r.name)}<br><code>${esc(r.code)}</code></td>
+    <td>${esc(r.result)}</td><td>${r.fill ? f2(r.fill) : '—'}</td>
+    <td class="${cls(r.pnl)}">${r.pnl == null ? '—' : pct(r.pnl)}</td></tr>`).join('');
+  const tbl = rows ? `<table><tr><th>候选日</th><th>股票</th><th>结果</th><th>成交价</th><th>盈亏</th></tr>${rows}</table>` : '';
+  return head + tbl + `<div class="note">${esc(t.note || '')}</div>`;
+}
+
+function rejBox(rows, n){
+  if(!rows || !rows.length) return '<div class="empty">今天没有淘汰记录</div>';
+  const tr = rows.map(r => `<tr><td>${esc(r.name)} <code>${esc(r.code)}</code></td><td>${esc(r.why)}</td></tr>`).join('');
+  return `<table><tr><th>股票</th><th>卡在哪</th></tr>${tr}</table>
+    <div class="note">共 ${n} 条被淘汰，这里列前 ${rows.length} 条。</div>`;
+}
+
+function lhbBox(b){
+  if(!b) return '<div class="empty">—</div>';
+  if(b.error) return `<div class="empty">${esc(b.error)}</div>`;
+  if(!b.n) return '<div class="empty">最近没有龙虎榜数据</div>';
+  const rows = (b.rows || []).slice(0, 12).map(r => `<tr>
+    <td>${esc(r.name)}<br><code>${esc(r.code)}</code></td>
+    <td class="${cls(r.net)}">${yi(r.net)}</td>
+    <td class="${cls(r.pct)}">${pct(r.pct)}</td>
+    <td class="dim">${esc((r.reason || '').slice(0, 26))}</td>
+    <td class="${cls(r.d1)}">${r.d1 == null ? '—' : pct(r.d1)}</td>
+    <td class="${cls(r.d5)}">${r.d5 == null ? '—' : pct(r.d5)}</td></tr>`).join('');
+  const head = `<div class="kv" style="margin-bottom:8px">
+    ${esc(b.date)} · 上榜 ${b.n} 条 / ${b.n_codes || b.n} 只（同票多原因已合并）· 净买入 ${b.net_pos_n} 只
+    ${b.prev_stat ? ` ｜ <b>${esc(b.prev_stat.date)}</b> 那批上榜后次日平均
+      <b class="${cls(b.prev_stat.avg_d1)}">${pct(b.prev_stat.avg_d1)}</b>（样本 ${b.prev_stat.sample}${b.prev_stat.avg_d5 != null ? `，5 日均 ${pct(b.prev_stat.avg_d5)}` : ''}）` : ''}</div>`;
+  return head + `<table><tr><th>股票</th><th>净买额</th><th>当日</th><th>上榜原因</th><th>次日</th><th>5 日</th></tr>${rows}</table>
+    <div class="note">「次日 / 5 日」是当天这批票**后来**的涨幅：今天刚上榜的为空（还没发生），
+    所以参考值看上面那行"上一批上榜后次日平均"。它为负说明打榜的钱第二天就在跑，短线别参与。
+    数值来自东财接口自带的实盘字段，不是本系统算的。</div>`;
+}
+
+async function load(){
+  let j;
+  try{ j = await (await fetch('/api/v2/hot?token=' + encodeURIComponent(TOKEN))).json(); }
+  catch(e){
+    document.getElementById('emoSec').innerHTML = '<h4>情绪温度</h4><div class="empty">接口不通：检查服务是否在跑</div>';
+    return;
+  }
+  if(j.error){
+    document.getElementById('emoSec').innerHTML = `<h4>情绪温度</h4>
+      <div class="empty">${esc(j.error)}</div>`;
+    if(j.scan_running) document.getElementById('btnScan').disabled = true;
+    return;
+  }
+  document.getElementById('stamp').textContent = (j.generated_at || '') +
+    (j.scan && j.scan.cost_sec ? ` · 扫描 ${j.scan.cost_sec}s / ${j.scan.quotes_n} 只` : '');
+  if(j.scan_error) document.getElementById('stamp').textContent += ' ⚠ ' + j.scan_error;
+  document.getElementById('verdictBox').innerHTML = verdictBox(j.verdict, j.push);
+  document.getElementById('emoSec').innerHTML = emoSec(j.emotion);
+  document.getElementById('candBox').innerHTML = candTable(j.candidates);
+  document.getElementById('trackBox').innerHTML = trackBox(j.track);
+  document.getElementById('lhbBox').innerHTML = lhbBox(j.billboard);
+  document.getElementById('rejBox').innerHTML = rejBox(j.rejected, j.rejected_n);
+  document.getElementById('gapBox').innerHTML = (j.gaps || []).map(g => '· ' + esc(g)).join('<br>')
+    + '<br>· 本模块不推送：投机池噪音大，只在页面看；要推再说。';
+  document.getElementById('btnScan').disabled = !!j.scan_running;
+  if(j.scan_running) setTimeout(load, 4000);
+}
+
+async function scan(){
+  const btn = document.getElementById('btnScan');
+  btn.disabled = true; btn.textContent = '扫描中…';
+  try{ await fetch('/api/v2/hot/scan?token=' + encodeURIComponent(TOKEN), {method:'POST', headers: HDR()}); }
+  catch(e){}
+  setTimeout(() => { btn.textContent = '现在扫描'; load(); }, 6000);
+}
+
+load();
+</script>
+</body>
+</html>

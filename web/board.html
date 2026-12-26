@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>决策总表 · 结构选股台</title>
+<style>
+:root{--bg:#0f1419;--panel:#161c23;--line:#232b34;--fg:#d7dee6;--dim:#8b98a5;--green:#7ad19a;--yellow:#e8c46a;--red:#e8777a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.65 -apple-system,"Microsoft YaHei",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:#121821;position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;font-weight:600}
+.note{color:var(--dim);font-size:12px}
+.spacer{flex:1}
+.btn{background:#1e2833;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px}
+.btn:hover{background:#26323f}
+.pill{background:#1a222b;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--dim)}
+.pill b{color:var(--fg)}
+main{padding:18px 22px 60px;max-width:1180px}
+h1.t{font-size:20px;margin:6px 0 12px}
+h2{font-size:15px;margin:26px 0 10px;padding-left:9px;border-left:3px solid var(--green)}
+ul{margin:6px 0 14px;padding-left:20px}
+li{margin:3px 0}
+blockquote{margin:10px 0 16px;padding:9px 12px;background:#141b23;border-left:3px solid var(--yellow);color:#c6cfd8;font-size:13px}
+table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:13px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#1a222b;color:var(--dim);font-weight:500;white-space:nowrap}
+tbody tr:nth-child(even){background:#12181f}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.err{color:var(--red);padding:20px}
+footer{padding:16px 22px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <h1>决策总表 <span class="note">结构选股台</span></h1>
+  <a href="/?token=" id="back" class="note">← 今日推荐</a>
+  <span class="pill">日期 <b id="s-date">–</b></span>
+  <span class="pill">入选 <b id="s-pick">–</b></span>
+  <span class="pill">有买点 <b id="s-sig">–</b></span>
+  <span class="pill">待确认 <b id="s-pend">–</b></span>
+  <span class="pill">两者同时成立 <b id="s-both">–</b></span>
+  <span class="spacer"></span>
+  <button class="btn" id="btnBuild" onclick="rebuild()">重新生成</button>
+</header>
+<main id="md"><div class="note">载入中…</div></main>
+<footer>评分回答「值不值得买」，结构回答「现在是不是买点」；两者同时成立才是可执行标的。以上为技术结构分析，不构成投资建议。</footer>
+
+<script>
+const QS = new URLSearchParams(location.search);
+const TOKEN = QS.get('token') || '';
+const el = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// 极简 md 渲染：本项目只产出这几类语法，够用且不容易被注入
+function md2html(md){
+  const out = []; let tbl = null;
+  const flush = () => { if(tbl){ out.push('<table>' + tbl.join('') + '</table>'); tbl = null; } };
+  const cells = line => line.replace(/^\||\|$/g,'').split('|').map(s => s.trim());
+  for(const raw of String(md||'').split(/\r?\n/)){
+    const line = raw.trimEnd();
+    if(/^\|/.test(line)){
+      const c = cells(line);
+      if(c.every(x => /^:?-{2,}:?$/.test(x) || x === '')){ continue; }   // 分隔行
+      if(!tbl){ tbl = []; tbl.push('<thead><tr>' + c.map(x=>`<th>${inline(x)}</th>`).join('') + '</tr></thead><tbody>'); }
+      else { tbl.push('<tr>' + c.map(x=>`<td>${inline(x)}</td>`).join('') + '</tr>'); }
+      continue;
+    }
+    flush();
+    if(!line.trim()){ continue; }
+    if(/^### /.test(line)) out.push(`<h3>${inline(line.slice(4))}</h3>`);
+    else if(/^## /.test(line)) out.push(`<h2>${inline(line.slice(3))}</h2>`);
+    else if(/^# /.test(line)) out.push(`<h1 class="t">${inline(line.slice(2))}</h1>`);
+    else if(/^> /.test(line)) out.push(`<blockquote>${inline(line.slice(2))}</blockquote>`);
+    else if(/^- /.test(line)) out.push(`<li>${inline(line.slice(2))}</li>`);
+    else if(/^---+$/.test(line)) out.push('<hr>');
+    else out.push(`<p>${inline(line)}</p>`);
+  }
+  flush();
+  return out.join('');
+}
+function inline(s){
+  return esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+async function load(){
+  try{
+    const r = await fetch('/api/v2/board' + (TOKEN? '?token='+encodeURIComponent(TOKEN):''), {headers:{'X-Token':TOKEN}});
+    const j = await r.json();
+    if(j.error) throw new Error(j.error);
+    el('s-date').textContent = j.date || '—';
+    el('s-pick').textContent = j.picks;
+    el('s-sig').textContent = j.signals;
+    el('s-pend').textContent = j.pending;
+    el('s-both').textContent = (j.cross||{}).both ? j.cross.both.length : 0;
+    el('md').innerHTML = md2html(j.md) + (j.saved ? '' : '<p class="note">（这份是现场归并的，还没落盘；点右上「重新生成」留档）</p>');
+  }catch(e){
+    el('md').innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+}
+
+async function rebuild(){
+  const b = el('btnBuild'); b.disabled = true; b.textContent = '生成中…';
+  try{
+    const r = await fetch('/api/v2/board/build', {method:'POST', headers:{'Content-Type':'application/json','X-Token':TOKEN}, body:'{}'});
+    const j = await r.json();
+    if(j.error) throw new Error(j.error);
+    await load();
+  }catch(e){ el('md').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  finally{ b.disabled = false; b.textContent = '重新生成'; }
+}
+
+el('back').href = '/?token=' + encodeURIComponent(TOKEN);
+load();
+</script>
+</body>
+</html>

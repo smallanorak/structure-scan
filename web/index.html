@@ -1,0 +1,1482 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="选股台">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>结构选股台</title>
+<style>
+:root{--bg:#0e1116;--card:#161b22;--card2:#1c232c;--line:#252d38;--txt:#e6edf3;
+--dim:#8b98a5;--up:#e5484d;--down:#2f9e44;--gold:#d4a017;--blue:#4a8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-size:14px;line-height:1.55;
+font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(14,17,22,.94);
+backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 20px}
+.hrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;max-width:1280px;margin:0 auto}
+h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+.tabs{display:flex;gap:6px}
+.tab{padding:5px 12px;border-radius:7px;border:1px solid var(--line);background:transparent;
+color:var(--dim);cursor:pointer;font-size:13px}
+.tab.on{background:#22304a;border-color:#2f4570;color:#a8c4ff}
+.spacer{flex:1}
+.addbox{display:flex;gap:6px;align-items:center}
+.addbox input{width:118px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);
+background:#0f141a;color:var(--txt);font-size:13px;outline:none}
+.addbox input:focus{border-color:#3a4a63}
+.addbox button{padding:5px 10px;border-radius:7px;border:1px solid var(--line);
+background:var(--card);color:var(--dim);cursor:pointer;font-size:12px}
+.addbox button:hover{color:var(--txt);border-color:#3a4a63}
+.mtitle{font-size:12px;color:var(--dim);margin:22px 0 10px;letter-spacing:.5px}
+.badge-live{font-size:12px;color:var(--dim)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2f9e44;margin-right:5px}
+.dot.off{background:#8b98a5}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 80px}
+.lvbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;
+font-size:12.5px;color:var(--dim)}
+.lvbar b{color:var(--txt);font-size:13px;font-weight:600;letter-spacing:.3px}
+.lvbar i{font-style:normal;color:#3a4453}
+.lvbar .lvtip{border:1px solid #5a2a2a;color:#e08a8a;border-radius:999px;padding:1px 9px;font-size:11.5px}
+.filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.chip{padding:4px 11px;border-radius:999px;border:1px solid var(--line);font-size:12px;
+color:var(--dim);cursor:pointer;background:transparent}
+.chip.on{background:#1f2b1f;border-color:#2f5a34;color:#8ad49a}
+.idxbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.idxbar div{background:var(--card);border:1px solid var(--line);border-radius:9px;
+padding:8px 14px;font-size:12px;color:var(--dim)}
+.prices{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:-6px 0 14px}
+.plabel{font-size:12px;color:var(--dim);margin-right:2px}
+.pchip{padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;
+color:var(--dim);cursor:pointer;background:transparent}
+.pchip:hover{color:var(--txt);border-color:#3a4a63}
+.pchip.on{background:#2a2112;border-color:#5a451a;color:var(--gold)}
+.pcustom{display:flex;align-items:center;gap:5px;margin-left:6px}
+.pcustom input{width:66px;padding:3px 7px;border-radius:6px;border:1px solid var(--line);
+background:#0f141a;color:var(--txt);font-size:12px;outline:none}
+.pcustom input:focus{border-color:#3a4a63}
+.pcustom i{color:var(--dim);font-style:normal;font-size:12px}
+.pcustom button{padding:3px 9px;border-radius:6px;border:1px solid var(--line);
+background:var(--card);color:var(--dim);cursor:pointer;font-size:12px}
+.pcustom button:hover{color:var(--txt)}
+.idxbar b{display:block;font-size:14px;color:var(--txt)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+/* 等回抽区（中/长线）：结构成立但现价已离开触发位，动作是"回抽到 X 再买" */
+.pwnote{margin:6px 0 10px;padding:8px 11px;border-left:3px solid #d4a017;background:#1b1710;
+border-radius:6px;color:#e6c78a;font-size:12.5px;line-height:1.7;white-space:normal;word-break:break-word}
+.pwcard{background:#191510;border:1px solid #4a3a1a;border-radius:12px;padding:12px 13px;cursor:pointer;
+min-width:0;overflow:hidden}
+.pwcard:hover{border-color:#6b5320}
+.pwcard .pig{color:#d4a017;font-size:12.5px;font-weight:600;margin-top:7px;line-height:1.65;word-break:break-word}
+.pwcard .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px;font-size:12px;color:#9aa7b4}
+.pwcard .pgrid b{color:#e6edf3;font-weight:600}
+.pwcard .pnote{margin-top:7px;padding-top:6px;border-top:1px dashed #3a2f18;font-size:11.5px;color:#e0a8a8;
+line-height:1.6;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+.stock{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;
+cursor:pointer;transition:.15s;position:relative}
+.rank{position:absolute;right:10px;top:-9px;background:#1b2430;border:1px solid var(--line);
+color:#8b98a5;font-size:11px;padding:1px 7px;border-radius:8px}
+table.cnd{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+table.cnd th,table.cnd td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+table.cnd th{background:#151c25;color:#8b98a5;font-weight:500}
+table.cnd b{color:#e6edf3}
+.stock:hover{border-color:#3a4a63;transform:translateY(-1px)}
+.s1{display:flex;justify-content:space-between;align-items:baseline}
+.nm{font-size:15px;font-weight:600}
+.cd{color:var(--dim);font-size:12px;margin-left:6px}
+.px{font-size:15px;font-weight:600}
+.s2{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px;color:var(--dim);flex-wrap:wrap}.tag{padding:1px 7px;border-radius:5px;font-size:11px;background:#22304a;color:#8fb3ff}
+.tag.b3{background:#2a2112;color:var(--gold)}
+.tag.b1{background:#152a1c;color:#7ad19a}
+.tag.held{background:#3a1f1f;color:#ff9a9a}
+.tag.pool{background:#1b3a2f;color:#7ad1a8}
+.tag.cand{background:#22303f;color:#8fb8d8}
+.tag.watch{background:#1f2f3a;color:#7cc8e8}
+.s3{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);display:flex;
+justify-content:space-between;font-size:12px;color:var(--dim)}
+.s3 b{color:var(--txt);font-weight:600}
+.up{color:var(--up)}.dn{color:var(--down)}
+/* 分数放在价格下方（右上角独立一列）：以前绝对定位会压在徽标行上，数字被盖住或被边缘裁掉 */
+.pxwrap{text-align:right;flex:none}
+.sc{font-size:11px;color:var(--gold);white-space:nowrap;font-weight:600;margin-top:2px}
+/* 持仓页 */
+.hsum{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;
+background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.hcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+.hcard .hhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hcard .hname{font-size:15px;font-weight:600}
+.hact{font-size:13px;font-weight:700;padding:2px 10px;border-radius:7px;white-space:nowrap;
+border:1px solid currentColor}
+.hkvs{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:9px}
+.hkvs b{color:var(--txt);font-weight:600}
+.hline{margin-top:9px;font-size:13px;color:#cfd8e3}
+.hwhy{margin:6px 0 0;padding-left:16px;font-size:12px;color:var(--dim);line-height:1.65}
+.hrisk{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);font-size:12px;color:var(--dim);
+display:flex;gap:12px;flex-wrap:wrap}
+.hlv{margin-top:6px;font-size:11px;color:#5b6577;line-height:1.7}
+/* 执行回填：挂没挂条件单 / 成交价 */
+.hfill{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);display:flex;gap:10px;
+align-items:center;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+.hfill label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.hfill input[type=number]{width:92px;padding:4px 7px;border-radius:6px;border:1px solid #2f4570;
+background:#111a28;color:var(--txt);font-size:12px}
+.hfill button{padding:4px 10px;border-radius:6px;border:1px solid #2f4570;background:#22304a;
+color:#a8c4ff;cursor:pointer;font-size:12px}
+.hfill .fillnote{color:#5b6577;font-size:11px;flex:1 1 100%;line-height:1.5}
+/* drawer */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;
+transition:.2s;z-index:40}
+.mask.on{opacity:1;pointer-events:auto}
+/* 记录买入弹窗 */
+.bmask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;
+justify-content:center;z-index:60;padding:20px}
+.bmask.on{display:flex}
+.bcard{background:#141b24;border:1px solid var(--line);border-radius:14px;padding:20px;
+width:min(360px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.bcard h3{margin:0 0 4px;font-size:16px}
+.bsub{color:var(--dim);font-size:12px;margin-bottom:14px}
+.bcard label{display:block;font-size:12px;color:var(--dim);margin-bottom:10px}
+.bcard input{display:block;width:100%;margin-top:5px;background:#0e141b;border:1px solid var(--line);
+border-radius:8px;color:var(--txt);padding:9px 10px;font-size:14px;box-sizing:border-box}
+.bhint{font-size:11px;color:#d9a441;min-height:14px;margin-bottom:8px}
+.bbtns{display:flex;gap:8px;justify-content:flex-end}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,94vw);background:#121820;
+border-left:1px solid var(--line);transform:translateX(102%);transition:.24s;z-index:50;
+overflow-y:auto;padding:20px 22px 90px}
+.drawer.on{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.dh h2{font-size:19px;margin:0}
+.close{background:none;border:none;color:var(--dim);font-size:22px;cursor:pointer;line-height:1}
+.sec{margin-top:18px}
+.sec h4{font-size:12px;color:var(--dim);font-weight:500;margin:0 0 7px;letter-spacing:.5px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+font-size:13px}
+.kv2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv2>div{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+.kv2 i{display:block;font-style:normal;color:var(--dim);font-size:11px}
+.kv2 b{font-size:15px}
+.btns{display:flex;gap:9px;margin-top:16px}
+.btn{flex:1;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);
+color:var(--txt);cursor:pointer;font-size:13px}
+.btn.primary{background:#2b3a24;border-color:#3d5a30;color:#b7e0a0}
+.btn.sec{background:#1f2f3a;border-color:#2f4a5a;color:#9fd4ea}
+.btn.warn{background:#2a1c1c;border-color:#4a2c2c;color:#e8a5a5}
+.banner{position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:60;
+background:#3a2410;border:1px solid #6b4a1a;color:#ffd9a0;padding:10px 18px;border-radius:10px;
+font-size:13px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.banner.on{display:block}
+.empty{color:var(--dim);text-align:center;padding:50px 0}
+.legend{color:var(--dim);font-size:12px;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+
+/* 手机适配 */
+@media (max-width: 720px){
+  header{padding:10px 12px}
+  .hrow{gap:8px}
+  h1{font-size:15px;flex:0 0 auto}
+  .spacer{display:none}
+  .tabs{order:2}
+  .tab{padding:4px 10px;font-size:12px}
+  .addbox{order:3;width:100%;gap:5px}
+  .addbox input{flex:1;width:auto}
+  .addbox button{padding:5px 8px;font-size:12px}
+  .badge-live{order:1;margin-left:auto}
+  main{padding:12px 12px 90px}
+  .grid{grid-template-columns:1fr;gap:10px}
+  .stock{padding:12px}
+  .px{font-size:16px}
+  .idxbar div{padding:7px 11px;font-size:11px;flex:1 1 45%}
+  .drawer{width:100%;padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
+  .dh h2{font-size:17px}
+  .kv2{gap:6px}
+  .btns{flex-wrap:wrap}
+  .btn{flex:1 1 30%}
+  table.cnd{font-size:11px}
+  table.cnd th,table.cnd td{padding:5px 6px}
+  .banner{top:auto;bottom:16px;width:calc(100% - 24px);text-align:center;font-size:12px}
+  .legend{font-size:11px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div id="staleBar" style="display:none"></div>
+  <div class="hrow">
+    <h1>结构选股台</h1>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-lv="day" title="短线：回测为负期望，只观察、不进推荐">短线·观察</button>
+      <button class="tab" data-lv="week" title="中线：唯一回测正期望档，主力档位">中线·主力</button>
+      <button class="tab" data-lv="month" title="长线：需基本面双确认（core + 政策/质量≥4 + 证伪条件）">长线·基本面</button>
+      <button class="tab" data-lv="hold">持仓</button>
+      <button class="tab" data-lv="review">复盘</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="addbox">
+      <input id="codeIn" maxlength="6" placeholder="股票代码" inputmode="numeric">
+      <button onclick="addByCode('held')">加已购</button>
+      <button onclick="addByCode('watch')">加观望</button>
+      <button onclick="refreshNow()" id="btnRefresh">重新扫描</button>
+      <a href="/pool" onclick="event.preventDefault();location.href='/pool?token='+encodeURIComponent(typeof TOKEN!=='undefined'?TOKEN:'')" style="padding:6px 10px;border-radius:7px;border:1px solid #2f4570;color:#a8c4ff;text-decoration:none;font-size:12px">系统评分榜</a>
+      <a href="/board" onclick="event.preventDefault();location.href='/board?token='+encodeURIComponent(typeof TOKEN!=='undefined'?TOKEN:'')" style="padding:6px 10px;border-radius:7px;border:1px solid #2f4570;color:#a8c4ff;text-decoration:none;font-size:12px">决策总表</a>
+      <a href="/hot" title="涨停/连板/情绪温度 + 首板回踩候选（与主池隔离，不推送）" onclick="event.preventDefault();location.href='/hot?token='+encodeURIComponent(typeof TOKEN!=='undefined'?TOKEN:'')" style="padding:6px 10px;border-radius:7px;border:1px solid #5a451a;color:#d9a441;text-decoration:none;font-size:12px">投机池</a>
+    </div>
+    <span class="badge-live" id="live"><span class="dot off"></span>未连接</span>
+    <span class="badge-live" id="dataTime" style="order:0;color:#8b98a9"></span>
+  </div>
+</header>
+
+<main>
+  <div class="idxbar" id="idx"></div>
+  <div class="filters" id="filters">
+    <button class="chip on" data-f="all">全部</button>
+    <button class="chip" data-f="held">已购</button>
+    <button class="chip" data-f="watch">观望</button>
+  </div>
+  <div class="lvbar" id="lvBar"></div>
+  <div class="prices">
+    <span class="plabel">股价</span>
+    <button class="pchip on" data-pmin="" data-pmax="" data-base="不限">不限</button>
+    <button class="pchip" data-pmin="0" data-pmax="3" data-base="0–3 元">0–3 元</button>
+    <button class="pchip" data-pmin="3" data-pmax="5" data-base="3–5 元">3–5 元</button>
+    <button class="pchip" data-pmin="5" data-pmax="10" data-base="5–10 元">5–10 元</button>
+    <button class="pchip" data-pmin="10" data-pmax="20" data-base="10–20 元">10–20 元</button>
+    <button class="pchip" data-pmin="20" data-pmax="50" data-base="20–50 元">20–50 元</button>
+    <span class="pcustom">
+      <input id="pMin" type="number" step="0.01" min="0" placeholder="> 最低">
+      <i>–</i>
+      <input id="pMax" type="number" step="0.01" min="0" placeholder="≤ 最高">
+      <button onclick="applyCustomPrice()">应用</button>
+    </span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div id="pullWaitWrap"></div>
+  <div id="manualWrap"></div>
+  <div class="legend">
+    评分 = 结构 40 + 买点 30 + 力度 20 + 比价 10。「回抽买」与「突破买」二选一进场，中间位置不动手。
+    本工具只做技术结构分析，不构成投资建议。
+    <div id="poolHint" style="margin-top:8px"></div>
+    <div id="lanHint" style="margin-top:8px"></div>
+  </div>
+</main>
+
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer"></div>
+<div class="banner" id="banner"></div>
+
+<!-- 记录买入：加入已购时必须填日期和价格 -->
+<div class="bmask" id="buyMask" onclick="if(event.target.id==='buyMask')closeBuy()">
+  <div class="bcard">
+    <h3>记录买入</h3>
+    <div class="bsub" id="buyName">—</div>
+    <label>买入日期<input type="date" id="buyDate"></label>
+    <label>买入价格<input type="number" step="0.001" min="0" id="buyPrice" placeholder="如 5.97"></label>
+    <div class="bhint" id="buyHint"></div>
+    <div class="bbtns">
+      <button class="btn sec" onclick="closeBuy()">取消</button>
+      <button class="btn primary" onclick="confirmBuy()">确认加入已购</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const S = {data:null, level:'day', filter:'all', state:{}, quotes:{}, alerted:{}, extra:{},
+           priceMax:null, priceMin:null};
+const el = id => document.getElementById(id);
+const money = n => (n/1e8).toFixed(1) + '亿';
+const cls = v => v > 0 ? 'up' : (v < 0 ? 'dn' : '');
+
+// ---------- 服务健康 / 数据新鲜度 ----------
+// 页面能打开 ≠ 服务在跑（PWA 会把外壳缓存下来）。所以必须自己探活 + 看数据多久没更新，
+// 否则会拿着隔夜甚至上周的名单当今天用。
+let SVC_DOWN = false;      // 后台服务是否探活失败
+let SVC_NEVER = true;      // 还没成功连上过
+let SRV_OFFSET = 0;        // 服务器时间 - 本机时间（毫秒），防止本机时钟错
+let DATA_STALE = '';       // 当前数据状态文案（空=正常）
+
+function parseGen(g){
+  const m = String(g || '').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  return m ? new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]) : null;
+}
+function setStale(kind, text){
+  const bar = el('staleBar');
+  if(!bar) return;
+  if(!text){ bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  const bg = kind === 'red'
+    ? 'background:#3a1417;border-bottom:1px solid #7a2730;color:#ffb8b8'
+    : 'background:#39301a;border-bottom:1px solid #7a5f27;color:#ffd98c';
+  bar.setAttribute('style', 'display:block;margin:0 0 6px;padding:9px 12px;border-radius:8px;'
+    + 'font-size:13px;line-height:1.55;' + bg);
+  bar.innerHTML = text;
+}
+function updateDataTime(){
+  const d = el('dataTime');
+  if(!d) return;
+  const g = S.data && S.data.generated_at;
+  const parts = (S.data && S.data.partial) || [];
+  const nameMap = {day: '短线', week: '中线', month: '长线'};
+  const tail = parts.length
+    ? '（' + parts.map(k => nameMap[k] || k).join('/') + ' 计算中）'
+    : '';
+  d.textContent = g ? ('数据 ' + g.slice(5, 16) + tail) : '';
+  d.style.color = (DATA_STALE || parts.length) ? '#e0a85a' : '#8b98a9';
+}
+function freshnessCheck(){
+  if(SVC_DOWN){
+    const hint = SVC_NEVER
+      ? '连不上后台服务（8765 端口无应答）——页面可能是缓存的旧外壳，看到的名单与行情都不会更新。'
+      : '后台服务已停止应答——名单与行情都不再更新。';
+    setStale('red', '⚠ ' + hint
+      + ' 重启：双击项目里的 <b>停止.bat</b> 再双击 <b>启动.bat</b>；或检查计划任务「结构选股台」。');
+    DATA_STALE = hint; updateDataTime();
+    return;
+  }
+  // 盘中口径对账（C）：JSON 与 DB 不一致时，页面和打分页可能拿着两套数据
+  const cs = S.consist;
+  if(cs && cs.ok === false){
+    setStale('yellow', `⚠ 口径不一致：JSON ${cs.json_items} 只 / DB ${cs.db_codes} 只，差异 ${cs.diff_count} 处`
+      + (cs.diffs && cs.diffs.length ? `（如 ${cs.diffs.slice(0,2).map(d=>d.code+':'+d.why).join('；')}）` : '')
+      + `。盘后复盘会自动再核；持续不一致请跑 <b>python migrate.py --verify</b> 看明细。`);
+    DATA_STALE = '口径不一致'; updateDataTime();
+    return;
+  }
+  const g = parseGen(S.data && S.data.generated_at);
+  if(!g){ DATA_STALE = ''; setStale('', ''); updateDataTime(); return; }
+  const parts = (S.data && S.data.partial) || [];
+  if(parts.length){
+    // 三级是逐级发布的：短线已换成今天的，中线/长线还在算，属于正常进度
+    const nm = {day: '短线', week: '中线', month: '长线'};
+    DATA_STALE = '';
+    setStale('yellow', '⏱ 正在计算 ' + parts.map(k => nm[k] || k).join(' / ')
+      + '（短线已是 ' + S.data.generated_at.slice(11) + ' 的最新结果，切到对应标签刷新即可）');
+    updateDataTime();
+    return;
+  }
+  const now = new Date(Date.now() + SRV_OFFSET);
+  const sameDay = g.toDateString() === now.toDateString();
+  const wd = now.getDay();
+  const hm = now.getHours() * 60 + now.getMinutes();
+  // 只在真正该有行情的时段判「多久没更新」：09:40–11:35、13:35–15:00。
+  // 午休（11:30–13:00）行情不动、数据不更新是正常的，以前会在这段时间误报。
+  const inSession = (hm >= 9 * 60 + 40 && hm <= 11 * 60 + 35)
+                 || (hm >= 13 * 60 + 35 && hm <= 15 * 60);
+  const ageMin = Math.round((now - g) / 60000);
+  let kind = '', msg = '';
+  if(sameDay){
+    if(wd >= 1 && wd <= 5 && inSession && ageMin > 25){
+      kind = 'yellow';
+      msg = `数据已 ${ageMin} 分钟未更新（最近一次 ${S.data.generated_at.slice(11)}）——盘中本应 15–30 分钟刷一次，可能扫描失败或服务被停。`;
+    }
+  } else if(wd === 0 || wd === 6){
+    kind = 'yellow';
+    msg = `显示的是最近交易日 ${S.data.generated_at.slice(0, 10)} 的数据（今天休市），行情列不会动，属正常。`;
+  } else if(hm < 9 * 60 + 25){
+    kind = 'yellow';
+    msg = `开盘前：显示上一次扫描（${S.data.generated_at}），09:30 后自动刷新。`;
+  } else {
+    kind = 'red';
+    msg = `今天还没有成功扫描，当前显示的是 ${S.data.generated_at.slice(0, 10)} 的旧名单——别据此下单。点「重新扫描」或检查后台服务。`;
+  }
+  setStale(kind, msg ? ((kind === 'red' ? '⚠ ' : '⏱ ') + msg) : '');
+  DATA_STALE = msg;
+  updateDataTime();
+}
+
+// 写接口口令：从 ?token= 读一次存本地，之后所有 POST 带上
+const TOKEN = (() => {
+  const q = new URLSearchParams(location.search).get('token');
+  if(q){ try{ localStorage.setItem('tk', q); }catch(e){} return q; }
+  try{ return localStorage.getItem('tk') || ''; }catch(e){ return ''; }
+})();
+const HDR = () => ({'Content-Type':'application/json', 'X-Token': TOKEN});
+// 外部字符串（股票名、原因）插进 innerHTML 前转义，避免行情源里带标签把页面打乱
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 券商条件单设置模板（详情页里展示，抄价位用）
+function condHtml(r){
+  const f = n => (typeof n === 'number' && n ? n.toFixed(2) : '—');
+  const bl = r.buy_low, bh = r.buy_high, sp = r.stop, tg = r.target;
+  return `
+  <div class="sec"><h4>条件单怎么设（在券商 App 里操作）</h4>
+    <div class="box">本工具只算价位、不下单。把下面四个价位抄进券商 App 的「条件单 / 智能下单」，触发后由券商自动报单 —— 上班没空盯盘也不会漏，工具关掉条件单照样生效。</div>
+    <table class="cnd">
+      <tr><th>用途</th><th>触发条件</th><th>委托方式</th><th>数量</th></tr>
+      <tr><td>回抽买入</td><td>现价 ≤ <b>${f(bl)}</b></td>
+          <td>限价买入 ${f(bl ? bl * 1.003 : 0)}</td><td>计划仓位的一半</td></tr>
+      <tr><td>突破买入</td><td>现价 ≥ <b>${f(bh)}</b></td>
+          <td>限价买入 ${f(bh ? bh * 1.005 : 0)}</td><td>计划仓位的一半</td></tr>
+      <tr><td>止损</td><td>现价 ≤ <b>${f(sp)}</b></td>
+          <td>市价卖出 / 跌停价委托</td><td>全部</td></tr>
+      <tr><td>止盈</td><td>现价 ≥ <b>${f(tg)}</b></td>
+          <td>限价卖出 ${f(tg ? tg * 0.997 : 0)}</td><td>先卖一半，余下回撤止盈</td></tr>
+    </table>
+    <div class="box" style="margin-top:10px">
+      <strong>各券商入口</strong>（App 内搜「条件单」最快）<br>
+      · 华泰涨乐财富通：交易 → 条件单 → 新建价格条件<br>
+      · 中信信 e 投：交易 → 智能交易 → 条件单<br>
+      · 国泰君安君弘：交易 → 条件单 / 智能下单<br>
+      · 招商智远一户通：交易 → 条件单 · 智能委托<br>
+      · 东方财富：交易 → 条件单（价格触发）<br>
+      · 平安证券 / 同花顺：交易 → 条件单 / 到价委托
+    </div>
+    <div class="box" style="margin-top:10px">
+      <strong>四个坑</strong><br>
+      ① 条件单<strong>不参与集合竞价</strong>，9:25 跳空直接越过价位不会成交，得手动看一眼；<br>
+      ② 涨跌停封板时即使触发也可能成交不了；<br>
+      ③ 有效期分「当日」和「长期」，做中长线要选长期，且每周复核价位；<br>
+      ④ 回抽买和突破买<strong>只挂一个</strong>，同时挂容易变成双份仓位。
+    </div>
+  </div>`;
+}
+
+// 读接口也要口令（2026-12-22 审核 P1-3）：局域网访问没口令时给个明确入口，
+// 不要让人以为"服务挂了" —— 那是最容易被误判成"系统坏了"的一种状态。
+function needToken(){
+  el('grid').innerHTML = `<div class="empty" style="grid-column:1/-1">
+    这个页面需要访问口令（防止同一 WiFi 下别人看到你的持仓和评分）。<br><br>
+    口令在<b>本机</b>打开页面时显示在最底部（形如 <code>?token=xxxxxxxx</code>）。<br>
+    也可以直接粘贴到下面，保存后自动刷新：
+    <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <input id="tkIn" placeholder="粘贴口令" style="padding:6px 10px;border-radius:6px;border:1px solid #2f4570;background:#0e1420;color:#e6edf3;min-width:220px">
+      <button onclick="saveToken()" style="padding:6px 14px">保存并刷新</button>
+    </div></div>`;
+  SVC_NEVER = true;
+}
+
+function saveToken(){
+  const v = (el('tkIn').value || '').trim();
+  if(!v){ alert('口令不能为空'); return; }
+  try{ localStorage.setItem('tk', v); }catch(e){}
+  location.reload();
+}
+
+async function loadAll(){
+  let r;
+  try{
+    r = await fetch('/api/data', {headers: HDR(), cache: 'no-store'});
+  }catch(e){
+    // 网络层失败＝服务没在跑（不是"还没有数据"），这条必须说清楚
+    SVC_DOWN = true;
+    freshnessCheck();
+    el('grid').innerHTML = `<div class="empty">连不上后台服务（8765 端口无应答）。<br>
+      页面是缓存的外壳，下面的名单与行情都不可信。<br>
+      重启方法：双击项目里的 <b>停止.bat</b>，再双击 <b>启动.bat</b>。</div>`;
+    return;
+  }
+  if(r.status === 401){ needToken(); return; }
+  if(!r.ok){ el('grid').innerHTML = '<div class="empty">还没有数据，请先运行 <code>python run.py --all</code></div>'; return; }
+  S.data = await r.json();
+  SVC_DOWN = false; SVC_NEVER = false;
+  // 持仓/成本价需要口令（局域网无口令只读）；取不到就当没有标签，不影响看票
+  try{
+    const sr = await fetch('/api/state', {headers: {'X-Token': TOKEN}, cache: 'no-store'});
+    S.state = sr.ok ? await sr.json() : {};
+  }catch(e){ S.state = {}; }
+  render();
+  freshnessCheck();
+}
+
+function rows(){ return (S.data && S.data.levels[S.level] ? S.data.levels[S.level].rows : []); }
+
+// 覆盖口径说明：池内几只、漏斗每层淘汰多少（§13.7）+ 一级/结构淘汰原因。
+// 独立成函数、每次 render 都刷一遍：原来这段写在"有列表"分支里，
+// 切到"今日 0 只"的级别时会留着上一级别的数字（和价格档计数同一个坑，2026-12-22 实报）。
+function renderFunnel(){
+  const lv0 = S.data && S.data.levels[S.level];
+  if(!lv0 || !el('poolHint')) return;
+  const pool = lv0.pool || 0, uni = lv0.universe || 0;
+  const nRec = (lv0.rows||[]).filter(r=>!r.pending).length;
+  const nWatch = (lv0.rows||[]).length - nRec;
+  const fu = lv0.funnel || {};
+  const on = (lv0.pool_mode === 'on');
+  const nPool = lv0.pool_size || fu.pool_in || on;
+  let head = '';
+  if(on && nPool){
+    head = `<b style="color:#7ad1a8">池内 ${nPool}</b> → 硬筛通过 <b style="color:#a8c4ff">${fu.hard_pass!=null?fu.hard_pass:pool}</b>`
+         + ` → 深算 ${fu.deep!=null?fu.deep:pool} → 出信号 <b style="color:#e6edf3">${fu.signal!=null?fu.signal:(nRec+nWatch)}</b>`
+         + `（推荐 ${nRec} + 观察 ${nWatch}）`;
+  } else if(pool){
+    head = `全市场模式：通过硬筛 <b style="color:#a8c4ff">${pool}</b> 只，全部进入结构计算`
+         + `（候选池 ${uni} 只${lv0.scope?'，范围：'+esc(lv0.scope):'，主板'}），推荐 ${nRec} 只`
+         + `${nWatch?` ＋ 观察区 ${nWatch} 只`:''}。`;
+  }
+  el('poolHint').innerHTML = head
+    + (lv0.pool_errors ? `<div style="color:#ff8f8f;font-size:11px;margin-top:4px">池文件有 ${lv0.pool_errors} 处错误，运行结果不可信 —— 在命令行跑 <b>python pool.py --check</b> 看明细</div>` : '');
+  // 淘汰原因（看得见"为什么今天没票"）：一级筛选 + 结构阶段各取前 4 条
+  const sk = lv0.skips || {};
+  const fmtSk = obj => Object.entries(obj || {}).sort((a,b)=>b[1]-a[1]).slice(0,4)
+    .map(([k,v]) => `${esc(k)} ${v}`).join(' · ');
+  const hardTxt = fmtSk(sk.hard), structTxt = fmtSk(sk.struct);
+  if((head || pool) && (hardTxt || structTxt)){
+    el('poolHint').innerHTML += `<div style="color:#5b6577;font-size:11px;margin-top:4px">`
+      + (hardTxt ? `一级淘汰：${hardTxt}` : '')
+      + (hardTxt && structTxt ? '　｜　' : '')
+      + (structTxt ? `结构淘汰：${structTxt}` : '') + `</div>`;
+  }
+}
+
+// 等回抽（中/长线）：结构已成立，但现价高出触发位超过 8%，现在买就是追。
+// 动作是"等回抽到触发位再挂单"，所以给的是回抽价而不是现价买点。
+function pullWaitRows(){
+  const L = S.data && S.data.levels[S.level];
+  return (L && L.pull_wait) || [];
+}
+
+// 切档的显式回执：档位全名（周线/月线）、现价可买几只、观察几只、等回抽几只。
+// 以前切档只是重画 grid，两档品种相近时整屏几乎不变，看起来像"点了没反应"（2026-12-23 用户实报）。
+function renderLevelBar(){
+  const bar = el('lvBar');
+  if(!bar) return;
+  const L = (S.data && S.data.levels[S.level]) || {};
+  if(!L.label){ bar.innerHTML = ''; return; }
+  const all = rows();
+  const canBuy = all.filter(r => !r.pending).length;
+  const pw = pullWaitRows().length;
+  const bits = [`<b>${esc(L.label)}</b>`, `现价可买 ${canBuy}`, `观察 ${all.length - canBuy}`];
+  if(pw) bits.push(`等回抽 ${pw}`);
+  bar.innerHTML = bits.join('<i>·</i>')
+    + (L.watch_only ? '<span class="lvtip">回测负期望，仅观察</span>' : '');
+}
+
+function pwSection(list, withHead){
+  const head = withHead
+    ? `<div class="mtitle" style="margin-top:0">今天没有能直接买的 · 但有 ${list.length} 只「等回抽」</div>
+       <div class="pwnote">结构（中枢上移 + 回抽不破）已经成立，只是现价已离开触发位。
+       正确动作是<b>把买点挂在回抽价上等</b>，不是现价追。</div>`
+    : `<div class="mtitle">等回抽 · ${list.length} 只（结构成立但已离开触发位，不追；回抽到触发位再挂单）</div>`;
+  return head + '<div class="grid">' + list.map(r => {
+    const gap = r.pull_gap_pct != null ? `现价已高出触发位 ${Number(r.pull_gap_pct).toFixed(1)}%` : '现价已离开触发位';
+    const at = (r.pull_at != null ? Number(r.pull_at).toFixed(2) : '—');
+    const n2 = (v) => (v != null ? Number(v).toFixed(2) : '—');
+    return `<div class="pwcard" onclick="openDetail('${r.code}')">
+      <div class="s1"><div><span class="nm">${esc(r.name || r.code)}</span><span class="cd">${r.code}</span></div>
+        <div class="px">${n2(r.price)}</div></div>
+      <div class="pig">${esc(r.type || '')} · 回抽到 <b>${at}</b> 再挂单<span style="color:#9aa7b4;font-weight:400">
+        （${gap}）</span></div>
+      <div class="pgrid">
+        <span>止损 <b>${n2(r.stop)}</b></span>
+        <span>目标 <b>${n2(r.target)}</b></span>
+        <span>中枢 ${n2(r.zd)}–${n2(r.zg)}</span>
+        <span>${r.score != null ? r.score + ' 分' : '—'}</span>
+      </div>
+      ${r.gate ? `<div class="pnote">长线双确认未过：${esc(r.gate)}。回抽到位也只是观察仓，先补核心池资格再谈建仓。</div>` : ''}
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function render(){
+  // 复盘页 / 持仓页：隐藏选股筛选条，单独渲染
+  const rev = S.level === 'review';
+  const hold = S.level === 'hold';
+  el('filters').style.display = (rev || hold) ? 'none' : '';
+  document.querySelector('.prices').style.display = (rev || hold) ? 'none' : '';
+  if(rev){ el('poolHint').innerHTML = ''; el('pullWaitWrap').innerHTML = ''; renderReview(); return; }
+  if(hold){ el('poolHint').innerHTML = ''; el('pullWaitWrap').innerHTML = ''; renderHold(); return; }
+  renderLevelBar();
+  renderFunnel();
+  // 指数
+  if(S.data && S.data.index){
+    el('idx').innerHTML = S.data.index.map(i =>
+      `<div>${i.name}<b class="${cls(i.pct)}">${i.price.toFixed(2)} ${i.pct>0?'+':''}${i.pct.toFixed(2)}%</b>成交 ${(i.amount/1e8).toFixed(0)} 亿</div>`).join('');
+  }
+  const list = rows().filter(r => {
+    if(S.filter !== 'all'){
+      const st = S.state[r.code];
+      if(!(st && st.tag === S.filter)) return false;
+    }
+    const q = S.quotes[r.code];
+    const px = q ? q.price : r.price;
+    if(S.priceMin != null && !(px > S.priceMin)) return false;   // 左开
+    if(S.priceMax != null && !(px <= S.priceMax)) return false;   // 右闭
+    return true;
+  }).slice().sort((a, b) => {
+    const ha = S.state[a.code] && S.state[a.code].tag === 'held' ? 1 : 0;
+    const hb = S.state[b.code] && S.state[b.code].tag === 'held' ? 1 : 0;
+    if(ha !== hb) return hb - ha;          // 已购置顶
+    const sa = a.struct||0, sb = b.struct||0;
+    if(sa !== sb) return sb - sa;          // 结构分优先
+    return b.score - a.score;               // 同结构分再按总分
+  });
+  if(!list.length){
+    // 空列表要在这里就把价格档计数刷一遍：原来这个 return 跳过了末尾的 updatePriceCounts()，
+    // 切到"中线主力"（今日 0 只）时档位数字会停留在上一级别的计数上 ——
+    // 于是出现"5–10 元（1）"点进去却是空的（2026-12-22 用户实报）。
+    updatePriceCounts();
+    const pw = pullWaitRows();
+    if(pw.length){
+      // 没有"现在就能买"的，但有结构成立、等回抽的 —— 这才是中/长线最常见的状态
+      el('grid').innerHTML = '<div class="empty" style="padding:26px 0">今天没有"现价可直接买"的标的</div>';
+      el('pullWaitWrap').innerHTML = pwSection(pw, true);
+      renderManual();
+      return;
+    }
+    el('pullWaitWrap').innerHTML = '';
+    const band = (S.priceMin != null || S.priceMax != null)
+      ? `（股价 ${S.priceMin != null ? S.priceMin : 0}–${S.priceMax != null ? S.priceMax : '不限'} 元）` : '';
+    const L = (S.data && S.data.levels[S.level]) || {};
+    const fnl = L.funnel || {};
+    const why = (fnl.pool_in != null)
+      ? `<div style="margin-top:8px;color:#8b98a5;font-size:12px;line-height:1.7">
+          本级别今日漏斗：池内 ${fnl.pool_in} 只 → 硬筛通过 ${fnl.hard_pass ?? '—'} → 深算 ${fnl.deep ?? '—'}
+          → 出信号 <b>${fnl.signal ?? 0}</b> → 可执行 ${fnl.rec ?? 0} / 观察 ${fnl.watch ?? 0}。<br>
+          也就是说这一档今天确实没有票走到买点，<b>不是页面坏了</b>；把价格档调回「不限」看全量，或看下方的淘汰原因。</div>`
+      : '';
+    el('grid').innerHTML = `<div class="empty">该级别今日无符合条件标的${band} —— 空仓等待也是策略。${why}</div>`;
+    renderManual();
+    return;
+  }
+  el('grid').innerHTML = list.map((r, i) => {
+    const st = S.state[r.code];
+    const q = S.quotes[r.code];
+    const px = q ? q.price : r.price;
+    const pct = q ? q.pct : r.pct;
+    const tag = st ? `<span class="tag ${st.tag}">${st.tag==='held'?'已购':'观望'}</span>` : '';
+    // 池内标记（§13.7）：核心池 / 候选池；未进池的全市场模式不显示
+    const poolTag = r.pool_tag
+      ? `<span class="tag ${r.pool_tag==='池'?'pool':'cand'}" title="${r.pool_tag==='池'?'核心池：可建仓、可做长线':'候选池：只作信号来源，人工复核基本面后才可建仓'}">${r.pool_tag}</span>` : '';
+    const gateTag = r.gate
+      ? `<span class="tag" style="border-color:#5a451a;color:#d9a441" title="长线双确认未通过，已降级到观察区">${esc(r.gate)}</span>` : '';
+    const tcls = r.type.indexOf('三买')===0 ? 'tag b3' : (r.type==='一买' ? 'tag b1' : 'tag');
+    const unverified = r.pending
+      ? '<span class="tag" style="border-color:#5a451a;color:#d9a441" title="回抽一度进入中枢上沿，结构未确认；该类已不进推荐名单">未确认</span>' : '';
+    const watchOnly = (S.data && (S.data.levels[S.level]||{}).watch_only)
+      ? '<span class="tag" style="border-color:#5a2a2a;color:#e08a8a" title="该档位未通过回测验证（负期望），仅作观察，不建议开新仓">仅观察·未通过验证</span>' : '';
+    const sell = r.sell
+      ? `<span class="tag" style="border-color:#5a2a2a;color:#e08a8a" title="${r.sell.reason}">三卖·结构转弱</span>` : '';
+    const pos = (st && st.tag === 'held' && st.buy_price)
+      ? (() => {
+          const gain = (px / st.buy_price - 1) * 100;
+          return `<span>成本 <b>${st.buy_price.toFixed(2)}</b>（${st.buy_date || ''}）</span>
+                  <span class="${cls(gain)}">浮动 ${gain > 0 ? '+' : ''}${gain.toFixed(2)}%</span>`;
+        })()
+      : '';
+    return `<div class="stock" data-code="${r.code}">
+      <div class="rank">#${i + 1}</div>
+      <div class="s1"><div><span class="nm">${esc(r.name)}</span><span class="cd">${r.code}</span> ${tag}${poolTag}${gateTag}</div>
+        <div class="pxwrap"><div class="px ${cls(pct)}">${px.toFixed(2)}</div>
+          <div class="sc">${r.score} 分</div></div></div>
+      <div class="s2"><span class="${tcls}">${r.type}</span>${unverified}${watchOnly}${sell}
+        <span>回抽买 <b style="color:#e6edf3">${r.buy_low.toFixed(2)}</b></span>
+        <span>突破买 <b style="color:#e6edf3">${r.buy_high.toFixed(2)}</b></span></div>
+      <div class="s3">${pos || `<span>预期 <b class="up">+${r.plan.up_pct}%</b> / 风险 <b class="dn">-${r.plan.down_pct}%</b></span>
+        <span>持有 ${r.plan.hold}</span><span title="${(r.plan.exit_struct||'').replace(/"/g,'')}">出场 结构信号为准</span>`}</div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.stock').forEach(n => {
+    n.onclick = () => n.dataset.manual ? openManual(n.dataset.manual) : openDetail(n.dataset.code);
+  });
+  // 本地归档状态：data/YYYYMMDD/ 下每天一份
+  fetch('/api/status').then(r=>r.json()).then(j=>{
+    const d = j.data, k = j.kline;
+    if(!d || !el('poolHint')) return;
+    let extra = `<div style="color:#5b6577;font-size:11px;margin-top:4px">本地归档：${d.root} ｜ ${d.days} 个交易日 / ${d.files} 个文件 / ${d.mb} MB`;
+    if(k && k.files) extra += ` ｜ K线快照 ${k.files} 份 ${k.mb} MB`;
+    if(k && k.zips && k.zips.length) extra += ` ｜ 归档包 ${k.zips.length} 个`;
+    el('poolHint').innerHTML += extra + '</div>';
+  }).catch(()=>{});
+  renderManual();
+  updatePriceCounts();
+  // 有推荐/观察的同时，也把"等回抽"挂出来（中/长线常态）
+  const pwTail = pullWaitRows();
+  el('pullWaitWrap').innerHTML = pwTail.length ? pwSection(pwTail, false) : '';
+}
+
+// ---------- 持仓分析（已购票逐票建议） ----------
+const ACT_COLOR = {add:'#d4a017', hold:'#74c0fc', trim:'#ffa94d', exit:'#ff6b6b', wait:'#8b98a5'};
+let HOLD_TS = 0;
+
+// 执行回填：把「挂没挂单 / 成交价」写回 state.json。
+// 这一步不做，复盘和 T+5/T+20 归因就只能拿信号价算 —— 策略对错和有没有照做会混在一起。
+async function saveOrder(code){
+  const placed = !!(el('pl_' + code) && el('pl_' + code).checked);
+  const raw = el('fp_' + code) ? el('fp_' + code).value.trim() : '';
+  if(raw !== '' && !(Number(raw) > 0)){ alert('成交价要填大于 0 的数字，或留空'); return; }
+  try{
+    const r = await fetch('/api/v2/order', {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'X-Token': TOKEN},
+      body: JSON.stringify({code, placed, fill_price: raw === '' ? null : Number(raw)})
+    });
+    const j = await r.json();
+    if(!r.ok || j.error){ alert(j.error || ('回填失败（HTTP ' + r.status + '）')); return; }
+    renderHold(true, true);
+  }catch(e){
+    alert('回填请求不通：' + e);
+  }
+}
+
+async function savePlan(code){
+  const sv = el('ps_' + code) ? el('ps_' + code).value.trim() : '';
+  const tv = el('pt_' + code) ? el('pt_' + code).value.trim() : '';
+  if(sv === '' && tv === ''){ alert('止损和目标至少填一个'); return; }
+  for(const [v, n] of [[sv,'止损'],[tv,'目标']]){
+    if(v !== '' && !(Number(v) > 0)){ alert(n + '要填大于 0 的数字，或留空'); return; }
+  }
+  try{
+    const r = await fetch('/api/v2/plan', {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'X-Token': TOKEN},
+      body: JSON.stringify({code, stop: sv === '' ? null : Number(sv),
+                            target: tv === '' ? null : Number(tv)})
+    });
+    const j = await r.json();
+    if(!r.ok || j.error){ alert(j.error || ('登记失败（HTTP ' + r.status + '）')); return; }
+    renderHold(true, true);
+  }catch(e){
+    alert('计划请求不通：' + e);
+  }
+}
+
+async function renderHold(force, quiet){
+  const g = el('grid');
+  if(!force && !quiet) g.innerHTML = `<div class="empty" style="grid-column:1/-1">正在分析持仓…（每只要拉日/周/月三组K线，约 5–15 秒）</div>`;
+  let j;
+  try{
+    const url = '/api/advice' + (force ? '?refresh=1' : '');
+    const r = await fetch(url, {headers:{'X-Token': TOKEN}, cache:'no-store'});
+    if(r.status === 401){
+      g.innerHTML = `<div class="empty" style="grid-column:1/-1">读取持仓需要口令：请用带 <b>?token=</b> 的链接打开本页</div>`;
+      return;
+    }
+    j = await r.json();
+  }catch(e){
+    g.innerHTML = `<div class="empty" style="grid-column:1/-1">持仓接口不通，检查后台服务是否在跑</div>`;
+    return;
+  }
+  if(j.error){ g.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(j.error)}</div>`; return; }
+  HOLD_TS = Date.now();
+  const items = j.items || [], s = j.summary || {};
+  if(!items.length){
+    g.innerHTML = `<div class="empty" style="grid-column:1/-1">还没有已购股票。<br>
+      在右上角输入股票代码 → 点「加已购」，填买入日期和价格后，这里会给出逐票建议。</div>`;
+    return;
+  }
+  const pnlTxt = s.avg_pnl == null ? '—' : `${s.avg_pnl > 0 ? '+' : ''}${s.avg_pnl.toFixed(2)}%`;
+  const head = `<div class="hsum">
+    <b>持仓 ${s.n} 只</b>
+    <span>等权平均 <b class="${cls(s.avg_pnl || 0)}">${pnlTxt}</b>
+      <span style="color:#5b6577;font-size:11px">（state 里没有股数，只按等权，不代表你的实际盈亏）</span></span>
+    <span>盈利 ${s.win} / 亏损 ${s.lose}</span>
+    <span>需要动手 <b style="color:#ffd98c">${s.need_action}</b> 只</span>
+    <span style="color:#5b6577;font-size:11px">生成于 ${esc(j.generated_at || '')}</span>
+    <button onclick="renderHold(true)" style="margin-left:auto;padding:5px 12px;border-radius:7px;border:1px solid #2f4570;background:#22304a;color:#a8c4ff;cursor:pointer;font-size:12px">重新分析</button>
+  </div>
+  ${(s.warns && s.warns.length) ? `<div class="hsum" style="display:block;border-color:#7a5f27;background:#2a2313;color:#ffd98c;font-size:12px;line-height:1.75">
+    ${s.warns.map(w => '⚠ ' + esc(w)).join('<br>')}
+    <div style="color:#8b7a52;font-size:11px;margin-top:4px">只数上限 ${s.limits.max_holdings} / 同行业上限 ${s.limits.max_per_industry} 只（state 里没有股数与市值，仓位只能按只数约束）</div>
+  </div>` : ''}`;
+
+  const cards = items.map(it => {
+    const col = ACT_COLOR[it.action] || '#8b98a5';
+    const pnl = it.pnl_pct;
+    const pnlHtml = pnl == null ? '<b>—</b>'
+      : `<b class="${cls(pnl)}">${pnl > 0 ? '+' : ''}${pnl.toFixed(2)}%</b>`;
+    const lvs = (it.levels || []).map(l => {
+      if(l.err) return `${l.label} 无数据`;
+      const tags = [l.type || '—'];
+      if(l.pending) tags.push('未确认');
+      if(l.sell) tags.push('三卖');
+      if(l.score != null) tags.push(l.score + '分');
+      return `${l.label} ${esc(tags.join(' '))}`;
+    }).join('　·　');
+    const risk = [];
+    if(it.stop){
+      // 跌破时"止损 2.60（+2.77%）"这种写法会让人以为还有 2.77% 空间（2026-12-22 审核）。
+      // 止损来源也要标出来：结构止损、成本预算、你自己登记的计划、还是上次锁定的值。
+      const broken = it.price != null && it.price <= it.stop;
+      const dist = it.risk_pct != null
+        ? (it.risk_pct >= 0 ? `距止损 ${it.risk_pct.toFixed(2)}%` : `已低于止损 ${Math.abs(it.risk_pct).toFixed(2)}%`)
+        : '';
+      risk.push(`${broken ? '<b style="color:#e08a8a">已跌破止损</b>' : '止损'} <b>${it.stop.toFixed(2)}</b>` +
+        `${it.stop_src ? `<span style="color:#8b98a5">（${esc(it.stop_src)}）</span>` : ''}${dist ? `（${dist}）` : ''}`);
+    }
+    if(it.target) risk.push(`目标 <b>${it.target.toFixed(2)}</b>${it.up_pct != null ? `（${it.up_pct > 0 ? '+' : ''}${it.up_pct.toFixed(2)}%）` : ''}`);
+    if(it.rr) risk.push(`盈亏比 ${it.rr}`);
+    return `<div class="hcard">
+      <div class="hhead">
+        <div><span class="hname">${esc(it.name || it.code)}</span><span class="cd">${it.code}</span>
+          ${it.in_pool ? `<span class="tag ${it.pool_tier==='core'?'pool':'cand'}">${it.pool_tier==='core'?'池':'候选'}</span>`
+            : `<span class="tag" style="border-color:#5a2a2a;color:#e08a8a" title="不在生效池内：加仓动作已被服务端压成持有，减仓/离场照常">池外·只减不加</span>`}</div>
+        <div class="hact" style="color:${col}">${esc(it.action_label)}</div>
+      </div>
+      <div class="hkvs">
+        <span>现价 <b>${it.price != null ? it.price.toFixed(2) : '—'}</b></span>
+        <span>成本 <b>${it.cost ? it.cost.toFixed(3) : '未填'}</b>${it.buy_date ? `（${it.buy_date}）` : ''}</span>
+        <span>浮动 ${pnlHtml}</span>
+        ${it.hold_days != null ? `<span>持有 ${it.hold_days} 天</span>` : ''}
+      </div>
+      <div class="hline">${esc(it.headline || '')}</div>
+      <ul class="hwhy">${(it.reasons || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      ${risk.length ? `<div class="hrisk">${risk.join('<span>·</span>')}</div>` : ''}
+      ${lvs ? `<div class="hlv">${lvs}</div>` : ''}
+      ${(() => {
+        // 建仓计划：建仓时固化止损/目标，之后只核对不重算（2026-12-22 审核 P1-6）
+        const p = it.plan || {};
+        const has = p.stop || p.target;
+        return `<div class="hfill" style="border-top-style:solid">
+          <span style="font-size:12px;color:#8b98a5">建仓计划</span>
+          <input type="number" step="0.001" min="0" placeholder="计划止损" value="${p.stop != null ? p.stop : ''}" id="ps_${it.code}" style="width:92px">
+          <input type="number" step="0.001" min="0" placeholder="计划目标" value="${p.target != null ? p.target : ''}" id="pt_${it.code}" style="width:92px">
+          <button onclick="savePlan('${it.code}')">${has ? '更新计划' : '登记计划'}</button>
+          <span class="fillnote">${has
+            ? `已登记${p.set_at ? '（' + esc(p.set_at) + '）' : ''}：期间只核对是否触发，不按新结构改计划`
+            : '未登记：当前止损是按结构/成本现算的，会随行情漂移'}</span>
+        </div>`;
+      })()}
+      ${(() => {
+        const o = it.order || {};
+        const fp = o.fill_price != null ? o.fill_price : '';
+        return `<div class="hfill">
+          <label><input type="checkbox" ${o.placed ? 'checked' : ''} id="pl_${it.code}"> 已挂条件单</label>
+          <input type="number" step="0.001" min="0" placeholder="成交价" value="${fp}" id="fp_${it.code}">
+          <button onclick="saveOrder('${it.code}')">保存回填</button>
+          <span class="fillnote">${o.fill_price != null
+            ? `复盘按成交价 ${Number(o.fill_price).toFixed(3)} 算${o.fill_at ? '（' + esc(o.fill_at) + '）' : ''}`
+            : '未回填：复盘偏差暂时按信号价算'}</span>
+        </div>`;
+      })()}
+    </div>`;
+  }).join('');
+  const foot = `<div class="hsum" style="display:block;font-size:12px;color:#8b98a5;line-height:1.75">
+    <b style="color:#cfd8e3">判定顺序</b>：跌破风险线 / 周月线三卖 → 离场或减仓；浮亏超 12% 且无买点 → 减半；
+    周线三买且现价仍在买点带内 → 可加仓；其余按风险线持有。<br>
+    理由是技术结构，不含基本面、不含你的仓位大小与资金情况；「可加仓」仅代表结构允许，不代表必须加。
+    以上为技术结构分析，不构成投资建议。</div>`;
+  g.innerHTML = head + cards + foot;
+}
+
+// ---------- 当日复盘 ----------
+const VERDICT_COLOR = {'结构破坏':'#ff6b6b','转强漏单':'#ffa94d','入场即亏':'#ff6b6b',
+  '偏乐观':'#ffd43b','走强偏保守':'#74c0fc','方向对可执行':'#51cf66','方向对未持有':'#51cf66',
+  '维持观察':'#868e96','未触发':'#868e96','无行情':'#868e96'};
+
+async function renderReview(){
+  el('grid').innerHTML = `<div style="grid-column:1/-1" class="empty">正在载入复盘…</div>`;
+  let j;
+  try{ j = await (await fetch('/api/review', {headers: HDR()})).json(); }
+  catch(e){ el('grid').innerHTML = `<div style="grid-column:1/-1" class="empty">复盘接口不通，检查服务是否在跑</div>`; return; }
+  const btnRun = `<button onclick="runReview()" style="padding:5px 12px;border-radius:7px;border:1px solid #2f4570;background:#22304a;color:#a8c4ff;cursor:pointer">立即复盘</button>`;
+  if(j.error){
+    const rs = (j.rules||[]).map(ruleHtml).join('');
+    el('grid').innerHTML = `<div style="grid-column:1/-1" class="empty">${j.error}<div style="margin-top:12px">${btnRun}</div>
+      ${rs?`<div style="margin-top:18px;text-align:left">${rs}</div>`:''}</div>`;
+    return;
+  }
+  const s = j.summary || {};
+  const mk = (j.market||[]).map(m => `<div>${m.name}<b class="${cls(m.close_pct)}">${m.morning_pct>0?'+':''}${m.morning_pct.toFixed(2)}% → ${m.close_pct>0?'+':''}${m.close_pct.toFixed(2)}%</b>${m.flip?'<span style="color:#ff6b6b"> 方向反转</span>':''}</div>`).join('');
+  const big = (j.items||[]).filter(x => x.dev >= 45).sort((a,b)=>b.dev-a.dev);
+  const bigHtml = big.length ? big.map(x => `
+    <div style="border-left:3px solid #ff6b6b;padding:6px 10px;margin:6px 0;background:#161a21;border-radius:6px">
+      <b>${x.name}</b> <span style="color:#8b98a9">${x.code} · ${x.level_label}</span>
+      <span style="color:${VERDICT_COLOR[x.verdict]||'#8b98a9'};margin-left:6px">${x.verdict}</span>
+      <div style="color:#8b98a9;font-size:12px;margin-top:3px">${x.note}</div>
+      <div style="color:#8b98a9;font-size:12px">早盘 ${x.m_type} @${x.m_price} ｜ 收盘 ${x.close}（${x.ret>0?'+':''}${x.ret}%）｜ 早盘止损 ${x.m_stop||'—'} ｜ 收盘重算 ${x.c_type||'—'}</div>
+    </div>`).join('') : `<div class="empty" style="padding:12px">今日无偏差 ≥45 的标的</div>`;
+  const rowsHtml = (j.items||[]).map(x => `<tr>
+    <td>${x.level_label}</td><td>${esc(x.name)}${x.pending?' <span class="tag" style="border-color:#5a451a;color:#d9a441">未确认</span>':''}<div style="color:#8b98a9;font-size:11px">${x.code}</div></td>
+    <td>${x.m_type||'—'}</td><td>${x.m_price||'—'}</td><td>${x.close}</td>
+    <td class="${cls(x.ret)}">${x.ret>0?'+':''}${x.ret}%</td>
+    <td>${x.c_type||'—'}</td>
+    <td style="color:${VERDICT_COLOR[x.verdict]||'#8b98a9'}">${x.verdict}</td><td>${x.dev}</td></tr>`).join('');
+  const rules = (j.rules||[]).map(ruleHtml).join('');
+  // 口径检查（含"存储不一致"）+ 归因回填概况：这两块以前只写进 JSON，页面看不到
+  const chk = (j.checks||[]).map(c=>`<div style="border-left:3px solid #ffa94d;background:#1c1a14;padding:6px 10px;margin:4px 0;border-radius:6px;font-size:12px">
+      <b style="color:#ffa94d">⚠ ${esc(c.key)}</b> <span style="color:#a9a08a">${esc(c.detail)}</span></div>`).join('');
+  const att = j.attribution || {}, as = att.summary || {};
+  const attLine = `归因回填 本次新增 <b>${att.filled||0}</b> 条 · 跳过 ${att.skipped||0}`
+    + (as.n ? ` ｜ 累计样本 ${as.n} · 平均超额 <b class="${cls(as.avg_excess)}">${as.avg_excess>0?'+':''}${as.avg_excess}%</b> · 跑赢基准 ${as.beat_rate}%` : ' ｜ 累计样本 0');
+  // 近 N 个记录日趋势（P2-10）：单日报告看不出"这套规则到底有没有在给票"
+  const tr = j.trend || {};
+  const trRows = (tr.rows||[]).slice(-20).map(r=>`<tr><td>${r.date}</td>
+    <td>${r.exec==null?'—':r.exec}</td><td>${r.picks==null?'—':r.picks}</td>
+    <td>${r.signals==null?'—':r.signals}</td>
+    <td>${r.hit_rate==null?'—':r.hit_rate+'%'}</td><td>${r.avg_dev==null?'—':r.avg_dev}</td></tr>`).join('');
+  const trHtml = (tr.n_days) ? `<div class="sec" style="margin-bottom:16px">
+      <h4 style="margin:0 0 6px">近 ${tr.n_days} 个记录日趋势</h4>
+      <div style="color:#8b98a9;font-size:12px;margin-bottom:6px">可执行 <b style="color:${tr.exec_days?'#51cf66':'#ffd43b'}">${tr.exec_days}</b> 天 / 共 ${tr.exec_total} 只
+        ｜ 入选合计 ${tr.picks_total} 只 ｜ 复盘 ${tr.reviewed_days} 天${tr.hit_rate_avg==null?'':' · 平均命中率 '+tr.hit_rate_avg+'% · 平均偏差 '+tr.avg_dev_avg}</div>
+      <table class="cnd" style="width:100%"><tr><th>日期</th><th>可执行</th><th>入选</th><th>有买点</th><th>命中率</th><th>平均偏差</th></tr>${trRows}</table>
+      <div style="color:#8b98a9;font-size:11px;margin-top:4px">可执行=判定可执行且有结构买点；入选=过闸入档，不等于当天能买</div>
+    </div>` : '';
+  el('grid').innerHTML = `<div style="grid-column:1/-1">
+    <div class="idxbar" style="margin-bottom:12px">${mk}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px">
+      <b>${j.date} 复盘</b>
+      <span style="color:#8b98a9">早盘研判 ${s.total} 条 · 走对 ${s.good} · 走坏 ${s.bad} · 未触发 ${s.not_triggered} · 命中率 <b style="color:${s.hit_rate>=50?'#51cf66':'#ffd43b'}">${s.hit_rate}%</b> · 平均偏差 ${s.avg_dev}${s.watch_total?` ｜ 观察区 ${s.watch_total} 条（未计入命中率）`:''}</span>
+      ${btnRun}
+    </div>
+    ${chk?`<div class="sec" style="margin-bottom:14px"><h4 style="margin:0 0 6px">口径检查</h4>${chk}</div>`:''}
+    <div style="color:#8b98a9;font-size:12px;margin-bottom:14px">${attLine}${(j.consistency&&j.consistency.diff_count===0)?' ｜ 存储一致 ✓':''}</div>
+    <div class="sec" id="blindbox" style="margin-bottom:14px"></div>
+    <div class="sec" style="margin-bottom:16px"><h4 style="margin:0 0 6px">偏差大的（≥45 分，重点复盘）</h4>${bigHtml}</div>
+    <div class="sec" style="margin-bottom:16px"><h4 style="margin:0 0 6px">逐票比对</h4>
+      <table class="cnd" style="width:100%"><tr><th>级别</th><th>股票</th><th>早盘判定</th><th>早盘价</th><th>收盘</th><th>当日</th><th>收盘重算</th><th>结论</th><th>偏差</th></tr>${rowsHtml}</table>
+    </div>
+    ${trHtml}
+    <div class="sec"><h4 style="margin:0 0 6px">后续规避（点采纳生效）</h4>${rules || '<div class="empty" style="padding:10px">暂无建议</div>'}</div>
+  </div>`;
+  loadBlind();
+}
+
+// ---------- 归因盲评（先判断主因，再看结果）----------
+async function loadBlind(){
+  const box = el('blindbox');
+  if(!box) return;
+  let j;
+  try{ j = await (await fetch('/api/v2/attribution/pending', {headers:HDR()})).json(); }
+  catch(e){ box.innerHTML = ''; return; }
+  if(j.error){ box.innerHTML = `<h4 style="margin:0 0 6px">归因盲评</h4><div class="empty" style="padding:8px">${esc(j.error)}</div>`; return; }
+  const items = j.items || [], by = j.by_layer || [];
+  const chip = (l) => `<button onclick="setLayer(this,'${l.key}')" data-layer="${l.key}"
+      style="padding:3px 9px;border-radius:6px;border:1px solid #2f4570;background:#22304a;color:#a8c4ff;cursor:pointer;font-size:12px">${l.label}</button>`;
+  const rowsHtml = items.length ? items.map(x => `
+    <div class="blind-row" data-asof="${x.asof}" data-code="${x.code}" data-level="${x.level}" data-window="${x.window}"
+         style="border-top:1px solid #232a34;padding:8px 0">
+      <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+        <b>${esc(x.name)}</b><span style="color:#8b98a9;font-size:12px">${x.code} · ${x.level} · ${x.window} · 到期 ${x.due_date||'—'}</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${(j.layers||[]).map(chip).join('')}</div>
+      <div class="blind-res" style="font-size:12px;color:#8b98a9;margin-top:4px"></div>
+    </div>`).join('') : `<div class="empty" style="padding:10px">暂无待评样本（信号到期回填后才会出现）</div>`;
+  const byHtml = by.length ? `<div style="font-size:12px;color:#8b98a9;margin-top:8px">${
+      by.map(r => `${r.label} ${r.n} 笔 · 超额 <b class="${cls(r.avg_excess)}">${r.avg_excess>0?'+':''}${r.avg_excess.toFixed?r.avg_excess.toFixed(2):r.avg_excess}%</b> · 跑赢 ${r.beat_rate}%`).join(' ｜ ')
+    }</div>` : '';
+  box.innerHTML = `<h4 style="margin:0 0 6px">归因盲评 <span style="color:#8b98a9;font-size:12px">待评 ${items.length} 条 · 先选主因，提交后才显示事后涨跌（防锚定）</span></h4>
+    ${rowsHtml}${byHtml}`;
+}
+
+async function setLayer(btn, layer){
+  const row = btn.closest('.blind-row');
+  const body = {asof: row.dataset.asof, code: row.dataset.code,
+                level: row.dataset.level, window: row.dataset.window, layer};
+  try{
+    const r = await (await fetch('/api/v2/attribution/layer',
+      {method:'POST', headers:HDR(), body:JSON.stringify(body)})).json();
+    if(!r.ok){ row.querySelector('.blind-res').innerHTML = `<span style="color:#ff6b6b">${esc(r.error||'写入失败')}</span>`; return; }
+    const g = r.row || {};
+    const ex = g.excess, fwd = g.fwd_ret;
+    row.querySelector('.blind-res').innerHTML =
+      `已记为「${r.layer_label}」 ｜ 实现 ${(fwd>0?'+':'')}${fwd!=null?fwd.toFixed(2):'—'}% ｜ 超额 <b class="${cls(ex)}">${ex>0?'+':''}${ex!=null?ex.toFixed(2):'—'}%</b>`;
+    row.querySelectorAll('button').forEach(b => b.disabled = true);
+    row.style.opacity = '0.75';
+  }catch(e){ row.querySelector('.blind-res').textContent = '网络错误，未写入'; }
+}
+
+function ruleHtml(r){
+  const st = r.status === 'applied' ? '<span style="color:#51cf66">已采纳</span>'
+    : (r.status === 'acknowledged' ? '<span style="color:#74c0fc">已知悉</span>'
+    : `<button onclick="applyRule('${r.id}')" style="padding:3px 10px;border-radius:6px;border:1px solid #2f4570;background:#22304a;color:#a8c4ff;cursor:pointer;font-size:12px">采纳</button>`);
+  return `<div style="border-top:1px solid #232a34;padding:8px 0">
+    <div><b>${r.title}</b> ${st} <span style="color:#5b6577;font-size:11px">出现 ${r.count||1} 次</span></div>
+    <div style="color:#8b98a9;font-size:12px;margin-top:3px">${r.why||''}</div>
+    ${r.type==='config'?`<div style="color:#5b6577;font-size:11px">将写入 config.json：${r.key} = ${JSON.stringify(r.value)}</div>`:''}
+  </div>`;
+}
+
+async function runReview(){
+  el('grid').innerHTML = `<div style="grid-column:1/-1" class="empty">正在复盘，逐票重算结构约需 20–60 秒…</div>`;
+  try{ await fetch('/api/review/run', {method:'POST', headers:HDR()}); }catch(e){}
+  let ok = false;
+  for(let i=0;i<40;i++){
+    await new Promise(r => setTimeout(r, 3000));
+    const j = await (await fetch('/api/review', {headers: HDR()})).json().catch(()=>({}));
+    if(j && !j.error && j.generated_at){ ok = true; break; }
+  }
+  renderReview();
+  if(!ok) el('grid').insertAdjacentHTML('afterbegin',
+    `<div style="grid-column:1/-1" class="empty">复盘还没生成（可能没有今日快照），稍后再点一次</div>`);
+}
+
+async function applyRule(id){
+  const r = await fetch('/api/review/rule', {method:'POST', headers:HDR(),
+    body: JSON.stringify({id})});
+  const j = await r.json();
+  renderReview();
+  banner(j.mode === 'applied' ? `已写入 config.json：${j.key} = ${j.value}（下次扫描生效）` : '已标记知悉');
+}
+
+function banner(text){
+  const b = el('banner');
+  b.textContent = '✅ ' + text;
+  b.classList.add('on');
+  setTimeout(() => b.classList.remove('on'), 6000);
+}
+
+// ---------- 手工添加（任意代码） ----------
+function manualCodes(){
+  const inList = new Set(rows().map(r => r.code));
+  return Object.keys(S.state).filter(c => !inList.has(c)).filter(c => {
+    if(S.filter === 'all') return true;
+    return S.state[c] && S.state[c].tag === S.filter;
+  });
+}
+
+async function ensureExtra(code){
+  if(S.extra[code] && S.extra[code].levels) return S.extra[code];
+  const r = await fetch('/api/analyze?code=' + code, {headers: HDR()});
+  const j = await r.json();
+  S.extra[code] = j;
+  return j;
+}
+
+function renderManual(){
+  const codes = manualCodes();
+  if(!codes.length){ el('manualWrap').innerHTML = ''; return; }
+  el('manualWrap').innerHTML = `<div class="mtitle">手工添加 · ${codes.length} 只（点开看三级结构）</div>
+    <div class="grid">` + codes.map(c => {
+      const st = S.state[c], q = S.quotes[c], e = S.extra[c];
+      const nm = (e && e.name) || (q && q.name) || c;
+      const px = q ? q.price : (e ? e.price : 0);
+      const pct = q ? q.pct : (e ? e.pct : 0);
+      const wk = e && e.levels && e.levels.week;
+      const hint = wk ? `${wk.type} · ${wk.score||'-'} 分` : '点开加载分析';
+      const posTxt = (st.tag === 'held' && st.buy_price)
+        ? `成本 ${st.buy_price.toFixed(2)}${q && q.price ? ` ｜ ${(((q.price / st.buy_price) - 1) * 100 > 0 ? '+' : '') + (((q.price / st.buy_price) - 1) * 100).toFixed(2)}%` : ''}`
+        : (st.buy_date || '');
+      return `<div class="stock" data-manual="${c}">
+        <div class="s1"><div><span class="nm">${nm}</span><span class="cd">${c}</span>
+          <span class="tag ${st.tag}">${st.tag === 'held' ? '已购' : '观望'}</span></div>
+          <div class="px ${cls(pct)}">${px ? px.toFixed(2) : '—'}</div></div>
+        <div class="s3"><span>${hint}</span><span>${posTxt}</span></div></div>`;
+    }).join('') + '</div>';
+  document.querySelectorAll('[data-manual]').forEach(n => {
+    n.onclick = () => openManual(n.dataset.manual);
+  });
+}
+
+async function addByCode(tag){
+  const inp = el('codeIn');
+  const code = (inp.value || '').trim();
+  if(!/^\d{6}$/.test(code)){ showBanner(['请输入 6 位股票代码']); return; }
+  if(tag === 'held'){
+    // 先拿到现价，再弹买入记录（日期 + 价格）
+    if(!S.quotes[code] && !S.extra[code]){ try{ await ensureExtra(code); }catch(e){} }
+    inp.value = '';
+    askBuy(code);
+    return;
+  }
+  const r = await fetch('/api/state', {method:'POST', headers:HDR(),
+    body: JSON.stringify({code, tag})});
+  const j = await r.json();
+  if(j.error){ showBanner([j.error]); return; }
+  S.state = j;
+  inp.value = '';
+  render();
+  await ensureExtra(code);
+  render();
+  const nm = (S.extra[code] && S.extra[code].name) || code;
+  showBanner([`${nm}(${code}) 已加入观望`]);
+}
+
+async function openManual(code){
+  el('drawer').innerHTML = `<div class="dh"><div><h2>${code} 分析中…</h2></div>
+    <button class="close" onclick="closeDetail()">×</button></div>`;
+  el('mask').classList.add('on'); el('drawer').classList.add('on');
+  const e = await ensureExtra(code);
+  if(e.error){ el('drawer').innerHTML = `<div class="dh"><div><h2>${code}</h2>
+     <div style="color:#8b98a5;font-size:13px">${e.error}</div></div>
+     <button class="close" onclick="closeDetail()">×</button></div>`; return; }
+  const st = S.state[code] || {};
+  const lvName = {day:'短线', week:'中线', month:'长线'};
+  const hasErr = Object.keys(e.levels || {}).some(k => e.levels[k] && e.levels[k].error);
+  const secs = Object.keys(e.levels || {}).map(lv => {
+    const r = e.levels[lv];
+    if(!r || r.error) return `<div class="sec"><h4>${lvName[lv]}</h4>
+      <div class="box">${(r && r.error) || '数据不足'}</div></div>`;
+    const p = r.plan;
+    return `<div class="sec"><h4>${lvName[lv]} · ${r.type} · ${r.score} 分</h4>
+      <div class="box">${r.reason || ''}</div>
+      <div class="kv2" style="margin-top:8px">
+        <div><i>回抽买</i><b>${r.buy_low ? r.buy_low.toFixed(2) : '—'}</b></div>
+        <div><i>突破买</i><b>${r.buy_high ? r.buy_high.toFixed(2) : '—'}</b></div>
+        <div><i>止损</i><b class="dn">${r.stop ? r.stop.toFixed(2) : '—'}</b></div>
+        <div><i>目标</i><b class="up">${r.target ? r.target.toFixed(2) : '—'}</b></div>
+      </div>
+      ${p ? `<div class="box" style="margin-top:8px">${p.entry}<br>持有 <b>${p.hold}</b>；
+        预期 <b class="up">+${p.up_pct}%</b> / 风险 <b class="dn">-${p.down_pct}%</b>（盈亏比 ${p.rr}:1）</div>` : ''}
+    </div>`;
+  }).join('');
+  const best = (e.levels.week && e.levels.week.plan) ? e.levels.week
+             : ((e.levels.day && e.levels.day.plan) ? e.levels.day : null);
+  el('drawer').innerHTML = `
+    <div class="dh"><div><h2>${e.name} <span class="cd">${e.code}</span></h2>
+      <div class="s2" style="margin-top:4px">
+        <span class="px ${cls(e.pct)}" style="font-size:14px">${e.price.toFixed(2)}</span>
+        <span>${e.pct > 0 ? '+' : ''}${e.pct.toFixed(2)}%</span>
+        <span>换手 ${(e.turnover || 0).toFixed(1)}%</span>
+      ${st.tag ? `<span class="tag ${st.tag}">${st.tag === 'held' ? '已购' : '观望'}</span>` : ''}
+      ${(st.tag === 'held' && st.buy_price) ? `<span class="cd">成本 ${st.buy_price.toFixed(2)} · ${st.buy_date || ''}</span>` : ''}
+      </div></div>
+      <button class="close" onclick="closeDetail()">×</button></div>
+    ${secs}
+    ${best ? condHtml(best) : ''}
+    <div class="btns">
+      <button class="btn primary" onclick="askBuy('${e.code}')">${st.tag === 'held' ? '改买入记录' : '加入已购'}</button>
+      <button class="btn sec" onclick="setTag('${e.code}','watch')">加入观望</button>
+      <button class="btn warn" onclick="setTag('${e.code}','none')">移出</button>
+      ${hasErr ? `<button class="btn sec" onclick="S.extra['${e.code}']=null;openManual('${e.code}')">重新分析</button>` : ''}
+    </div>`;
+}
+
+function openDetail(code){
+  const r = rows().find(x => x.code === code);
+  if(!r) return;
+  const p = r.plan, st = S.state[code];
+  const q = S.quotes[code];
+  const px = q ? q.price : r.price;
+  el('drawer').innerHTML = `
+    <div class="dh"><div><h2>${r.name} <span class="cd">${r.code}</span></h2>
+      <div class="s2" style="margin-top:4px">
+        <span class="${r.type.indexOf('三买')===0?'tag b3':(r.type==='一买'?'tag b1':'tag')}">${r.type}</span>
+        <span>${r.score} 分</span>
+        ${st?`<span class="tag ${st.tag}">${st.tag==='held'?'已购':'观望'}</span>`:''}
+      </div></div>
+      <button class="close" onclick="closeDetail()">×</button></div>
+
+    <div class="kv2" style="margin-top:12px">
+      <div><i>现价</i><b class="${cls(q?q.pct:r.pct)}">${px.toFixed(2)}</b></div>
+      <div><i>回抽买点</i><b>${r.buy_low.toFixed(2)}</b></div>
+      <div><i>突破买点</i><b>${r.buy_high.toFixed(2)}</b></div>
+      <div><i>止损</i><b class="dn">${r.stop.toFixed(2)}</b></div>
+      <div><i>目标</i><b class="up">${r.target.toFixed(2)}</b></div>
+      <div><i>盈亏比</i><b>${p.rr} : 1</b></div>
+    </div>
+
+    <div class="sec"><h4>当前状态</h4><div class="box">${p.state}</div></div>
+    ${(st && st.tag === 'held' && st.buy_price) ? (() => {
+      const g = (px / st.buy_price - 1) * 100;
+      const days = Math.max(0, Math.round((Date.now() - new Date(st.buy_date || Date.now())) / 86400000));
+      return `<div class="sec"><h4>我的持仓</h4><div class="box">
+        买入 <b>${st.buy_date || '—'}</b> @ <b>${st.buy_price.toFixed(2)}</b>，持有 ${days} 天<br>
+        现价 ${px.toFixed(2)}，浮动 <b class="${cls(g)}">${g > 0 ? '+' : ''}${g.toFixed(2)}%</b>
+        ${st.stop_plan ? `｜ 计划止损 ${st.stop_plan}` : ''}
+        <br><span style="color:#5b6577;font-size:11px">记录不对可点下面「改买入记录」重填</span>
+      </div></div>`;
+    })() : ''}
+    <div class="sec"><h4>什么时候入</h4><div class="box">${p.entry}</div></div>
+    <div class="sec"><h4>持有多久 / 怎么拿</h4><div class="box">持有周期 <b>${p.hold}</b><br>${p.style}</div></div>
+    <div class="sec"><h4>什么条件出</h4><div class="box">${p.exit}</div></div>
+    <div class="sec"><h4>预期收益</h4><div class="box">${p.expect}</div></div>
+    <div class="sec"><h4>仓位</h4><div class="box">${p.position}</div></div>
+    <div class="sec"><h4>结构依据</h4><div class="box">${r.reason}<br>
+      中枢 ${r.zd===null?'—':r.zd.toFixed(2)+'–'+r.zg.toFixed(2)} ｜ 笔数 ${r.bi_count}
+      ｜ 60期高/低 ${r.hi60}/${r.lo60} ｜ 量比 ${r.vr} ｜ 换手 ${r.turnover}%
+      ｜ 成交 ${money(r.amount)}</div></div>
+    <div class="sec"><h4>评分明细</h4><div class="box">结构 ${r.detail['结构']} ｜ 买点 ${r.detail['买点']}
+      ｜ 力度 ${r.detail['力度']} ｜ 比价 ${r.detail['比价']}</div></div>
+    ${condHtml(r)}
+
+    <div class="btns">
+      <button class="btn primary" onclick="askBuy('${r.code}')">${(st && st.tag === 'held') ? '改买入记录' : '加入已购'}</button>
+      <button class="btn sec" onclick="setTag('${r.code}','watch')">加入观望</button>
+      <button class="btn warn" onclick="setTag('${r.code}','none')">移出</button>
+    </div>`;
+  el('mask').classList.add('on');
+  el('drawer').classList.add('on');
+}
+
+function closeDetail(){ el('mask').classList.remove('on'); el('drawer').classList.remove('on'); }
+el('mask').onclick = closeDetail;
+
+async function setTag(code, tag){
+  if(tag === 'held'){ askBuy(code); return; }
+  await postTag(code, tag);
+}
+
+// ---------- 记录买入（加入已购必须带买入日期 + 价格） ----------
+let buyCtx = null;
+function todayStr(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+function askBuy(code){
+  const r = rows().find(x => x.code === code);
+  const e = S.extra[code];
+  const q = S.quotes[code];
+  const nm = (r && r.name) || (e && e.name) || (q && q.name) || '';
+  const px = q ? q.price : (r ? r.price : (e ? e.price : null));
+  const old = S.state[code];
+  buyCtx = {code, px};
+  el('buyName').textContent = `${nm} ${code}${px ? ' ｜ 现价 ' + px.toFixed(2) : ''}`;
+  el('buyDate').value = (old && old.buy_date) || todayStr();
+  el('buyPrice').value = (old && old.buy_price) ? old.buy_price : (px ? px.toFixed(2) : '');
+  el('buyHint').textContent = old && old.tag === 'held'
+    ? '这只已在已购里，确认后会覆盖原来的买入记录' : '';
+  el('buyMask').classList.add('on');
+  setTimeout(()=>el('buyPrice').focus(), 60);
+}
+function closeBuy(){ el('buyMask').classList.remove('on'); buyCtx = null; }
+async function confirmBuy(){
+  if(!buyCtx) return;
+  const bd = el('buyDate').value;
+  const bp = parseFloat(el('buyPrice').value);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(bd)){ el('buyHint').textContent = '请选择买入日期'; return; }
+  if(!(bp > 0)){ el('buyHint').textContent = '请填写买入价格（大于 0）'; return; }
+  const code = buyCtx.code;
+  const r = await fetch('/api/state', {method:'POST', headers:HDR(),
+    body: JSON.stringify({code, tag:'held', buy_date:bd, buy_price:bp})});
+  const j = await r.json();
+  if(j.error){ el('buyHint').textContent = j.error; return; }
+  S.state = j;
+  closeBuy(); render();
+  if(!rows().find(x => x.code === code)){ await ensureExtra(code); render(); }
+  const nm = (S.extra[code] && S.extra[code].name) || code;
+  showBanner([`${nm}(${code}) 已加入已购：${bd} @ ${bp.toFixed(2)}`]);
+}
+async function postTag(code, tag){
+  const r = await fetch('/api/state', {method:'POST', headers:HDR(),
+    body: JSON.stringify({code, tag})});
+  const j = await r.json();
+  if(j.error){ showBanner([j.error]); return; }
+  S.state = j;
+  render(); closeDetail();
+}
+
+// tabs & filters
+// 切档必须让人看得见：重画后回到顶部，渲染出错要当场报出来（原来异常被吞掉，页面停在上一档，
+// 表现就是"点中线/长线没反应"，2026-12-23 用户实报）
+function switchLevel(lv){
+  S.level = lv;
+  try{
+    render();
+    setStale('', '');
+    freshnessCheck();
+  }catch(err){
+    const msg = String((err && err.message) || err);
+    el('grid').innerHTML = `<div class="empty">这一档渲染失败：${esc(msg)}<br>先刷新页面；若反复出现，把这句话发我。</div>`;
+    setStale('red', '⚠ 切到「' + esc(lv) + '」时渲染出错：' + esc(msg));
+    console.error(err);
+  }
+  window.scrollTo({top:0, behavior:'auto'});
+}
+
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  switchLevel(b.dataset.lv);
+});
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); S.filter = b.dataset.f; render();
+});
+
+// 股价区间筛选（左开右闭：(最低, 最高]，3–5 元 = 3 < 价 ≤ 5）
+document.querySelectorAll('.pchip').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.pchip').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  const mn = b.dataset.pmin, mx = b.dataset.pmax;
+  if(!mn && !mx){
+    S.priceMin = null; S.priceMax = null; el('pMin').value = ''; el('pMax').value = '';
+  } else {
+    S.priceMin = mn === '' ? null : parseFloat(mn);
+    S.priceMax = mx === '' ? null : parseFloat(mx);
+    el('pMin').value = mn; el('pMax').value = mx;
+  }
+  render();
+});
+
+function applyCustomPrice(){
+  const mn = parseFloat(el('pMin').value), mx = parseFloat(el('pMax').value);
+  S.priceMin = isNaN(mn) ? null : mn;
+  S.priceMax = isNaN(mx) ? null : mx;
+  document.querySelectorAll('.pchip').forEach(x => x.classList.remove('on'));
+  render();
+}
+
+// 价格档位后面显示该级别各档数量，空档一眼可见
+// 计数必须与列表用同一套口径：同一级别 + 同一个标签筛选（全部/关注/已购）。
+// 原来只按级别算、不看标签，于是"关注"筛选下档位数字仍报全量 → 点开还是空。
+function updatePriceCounts(){
+  const all = rows().filter(r => {
+    if(S.filter === 'all') return true;
+    const st = S.state[r.code];
+    return !!(st && st.tag === S.filter);
+  });
+  document.querySelectorAll('.pchip').forEach(b => {
+    const mn = b.dataset.pmin, mx = b.dataset.pmax;
+    const base = b.dataset.base || b.textContent.replace(/（\d+）$/, '');
+    if(!mn && !mx){ b.textContent = `${base}（${all.length}）`; return; }
+    const lo = mn === '' ? null : parseFloat(mn);
+    const hi = mx === '' ? null : parseFloat(mx);
+    const n = all.filter(r => {
+      const q = S.quotes[r.code];
+      const px = q ? q.price : r.price;
+      if(lo != null && !(px > lo)) return false;
+      if(hi != null && !(px <= hi)) return false;
+      return true;
+    }).length;
+    b.textContent = `${base}（${n}）`;
+  });
+}
+
+// 行情轮询 + 到价提醒
+async function poll(){
+  const codes = new Set();
+  ['day','week','month'].forEach(lv => {
+    const L = S.data && S.data.levels[lv];
+    if(L) L.rows.forEach(r => codes.add(r.code));
+  });
+  Object.keys(S.state).forEach(c => codes.add(c));
+  if(!codes.size) return;
+  try{
+    const r = await fetch('/api/quote?codes=' + [...codes].join(','), {headers: HDR()});
+    if(!r.ok){
+      // 行情接口失败时把服务端的原话带出来：只写"行情中断"根本判断不了是网络、限流还是代码 bug
+      let msg = 'HTTP ' + r.status;
+      try{ const j = await r.json(); if(j && j.error) msg = String(j.error); }catch(_){}
+      throw new Error(msg);
+    }
+    const q = await r.json();
+    if(q.error) throw new Error(String(q.error));
+    S.quotes = q;
+    el('live').innerHTML = '<span class="dot"></span>行情 ' + new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    el('live').title = '实时价每 30 秒刷新一次';
+    el('live').onclick = null;
+    el('live').style.cursor = '';
+    checkAlerts();
+    render();
+  }catch(e){
+    const why = String((e && e.message) || e).slice(0, 46);
+    el('live').innerHTML = '<span class="dot off"></span>行情中断'
+      + (why ? ` <span style="color:#6b7787">${esc(why)}</span>` : '');
+    el('live').title = '点一下立即重试；仍失败看服务端日志';
+    el('live').style.cursor = 'pointer';
+    el('live').onclick = () => poll();
+  }
+}
+
+function checkAlerts(){
+  const hits = [];
+  ['day','week','month'].forEach(lv => {
+    const L = S.data && S.data.levels[lv];
+    if(!L) return;
+    L.rows.forEach(r => {
+      const q = S.quotes[r.code]; if(!q) return;
+      const price = q.price, key = lv + r.code;
+      const mark = (kind, msg) => {
+        if(S.alerted[key + kind]) return;
+        S.alerted[key + kind] = true; hits.push(`[${L.label.split(' ')[0]}] ${r.name} ${msg}`);
+      };
+      if(price <= r.stop) mark('stop', `跌破止损 ${r.stop.toFixed(2)}（现 ${price.toFixed(2)}）`);
+      else if(price >= r.target) mark('tp', `到达目标 ${r.target.toFixed(2)}（现 ${price.toFixed(2)}）`);
+      else if(price >= r.buy_low * 0.995 && price <= r.buy_low * 1.006)
+        mark('pull', `回抽到买点 ${r.buy_low.toFixed(2)}，不破可进`);
+      else if(price >= r.buy_high) mark('brk', `突破 ${r.buy_high.toFixed(2)}，确认可跟`);
+    });
+  });
+  // 手工添加的票：用已加载的分析结果做止损/目标提醒
+  manualCodes().forEach(code => {
+    const e = S.extra[code], q = S.quotes[code];
+    if(!e || !e.levels || !q) return;
+    const price = q.price;
+    ['day','week','month'].forEach(lv => {
+      const r = e.levels[lv];
+      if(!r || r.error || !r.stop || !r.target) return;
+      const key = 'm' + lv + code + r.stop;
+      if(price <= r.stop && !S.alerted[key + 'stop']){
+        S.alerted[key + 'stop'] = true; hits.push(`[自选] ${e.name} 跌破止损 ${r.stop.toFixed(2)}（现 ${price.toFixed(2)}）`);
+      } else if(price >= r.target && !S.alerted[key + 'tp']){
+        S.alerted[key + 'tp'] = true; hits.push(`[自选] ${e.name} 到达目标 ${r.target.toFixed(2)}`);
+      }
+    });
+  });
+  if(hits.length) showBanner(hits);
+}
+
+let titleTimer = null;
+function showBanner(hits){
+  const b = el('banner');
+  b.innerHTML = '🔔 ' + hits.slice(0,3).join('　|　');
+  b.classList.add('on');
+  setTimeout(()=>b.classList.remove('on'), 15000);
+  clearInterval(titleTimer); let on = false;
+  titleTimer = setInterval(()=>{ document.title = on ? '【提醒】结构选股台' : '结构选股台'; on = !on; }, 800);
+  setTimeout(()=>{ clearInterval(titleTimer); document.title = '结构选股台'; }, 15000);
+}
+
+// 手动/定时刷新与开盘提醒
+async function refreshNow(){
+  try{
+    const j = await (await fetch('/api/refresh', {method:'POST', headers:HDR()})).json();
+    if(j.started) showBanner(['已开始重新扫描，约 1–2 分钟（三级 × 候选池），完成后自动更新']);
+    else showBanner(['已经在扫描中，稍等']);
+    el('btnRefresh').textContent = '扫描中…';
+  }catch(e){ showBanner(['刷新请求失败：' + e.message]); }
+}
+
+async function checkStatus(){
+  try{
+    const ctl = new AbortController();
+    const tid = setTimeout(() => ctl.abort(), 5000);      // 服务假死时别一直挂着
+    const s = await (await fetch('/api/status', {cache: 'no-store', signal: ctl.signal})).json();
+    clearTimeout(tid);
+    SVC_DOWN = false; SVC_NEVER = false;
+    S.consist = s.consistency || null;
+    if(s.server_time){                                    // 用服务器时间校正本机时钟
+      const t = new Date(s.server_time.replace(' ', 'T'));
+      if(!isNaN(t)) SRV_OFFSET = t.getTime() - Date.now();
+    }
+    el('btnRefresh').textContent = s.refreshing ? '扫描中…' : '重新扫描';
+    el('btnRefresh').disabled = !!s.refreshing;   // 扫描中禁点，避免排队跑第二轮全量
+    if(s.lan_ip && s.port){
+      const host = location.hostname;
+      if(host === '127.0.0.1' || host === 'localhost'){
+        el('lanHint').innerHTML = `手机同 WiFi 访问：<b style="color:#a8c4ff">http://${s.lan_ip}:${s.port}/?token=${TOKEN}</b>（Safari/Chrome 打开后「添加到主屏幕」即为 App；不带 token 只能看，不能改标签）`;
+      } else {
+        el('lanHint').innerHTML = '';
+      }
+    }
+    const g = s.generated_at || '';
+    if(S.data && g && S.data.generated_at && g !== S.data.generated_at){
+      S.data = await (await fetch('/api/data', {headers: HDR(), cache: 'no-store'})).json();
+      render();
+      showBanner(['选股已更新：' + g]);
+    }
+  }catch(e){
+    // 探活失败：服务停了或假死。这里以前是静默忽略，页面看着一切正常但数据不动
+    SVC_DOWN = true;
+  }
+  freshnessCheck();
+}
+
+function openBell(){
+  const d = new Date(), hm = d.getHours() * 60 + d.getMinutes();
+  const key = 'bell' + d.toDateString();
+  if(d.getDay() >= 1 && d.getDay() <= 5 && hm >= 9 * 60 + 25 && hm <= 9 * 60 + 35 && !S.alerted[key]){
+    S.alerted[key] = true;
+    showBanner(['开盘了（09:30 前后），正在按最新盘面刷新选股…']);
+    refreshNow();
+  }
+}
+
+// 深链：?lv=hold 直接落到持仓页（手机存书签用）
+(() => {
+  const lv = new URLSearchParams(location.search).get('lv');
+  const ok = ['day', 'week', 'month', 'hold', 'review'];
+  if(!lv || !ok.includes(lv)) return;
+  S.level = lv;
+  document.querySelectorAll('.tab').forEach(x =>
+    x.classList.toggle('on', x.dataset.lv === lv));
+})();
+
+loadAll().then(()=>{ poll(); checkStatus(); openBell();
+  setInterval(()=>{ poll(); freshnessCheck(); }, 30000);   // 行情轮询顺带校一次数据新鲜度
+  setInterval(checkStatus, 60000);                          // 探活：服务停了 1 分钟内报红
+  // 停在持仓页时静默刷新（服务端 60 秒缓存，代价很小，不闪屏）
+  setInterval(()=>{ if(S.level === 'hold' && !document.hidden) renderHold(false, true); }, 300000);
+});
+document.addEventListener('keydown', ev => {
+  if(ev.key === 'Enter' && ev.target && ev.target.id === 'codeIn') addByCode('watch');
+});
+// PWA：注册 service worker（仅 http(s) 下生效，file:// 打开会静默跳过）
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

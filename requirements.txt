@@ -1,0 +1,4 @@
+# 运行时仅依赖 Python 3.11+ 标准库（urllib、sqlite3、smtplib 等），无需安装第三方包即可启动。
+# 以下为可选脚本依赖：
+# Pillow 仅用于 make_icon.py 生成应用图标，日常扫描与 Web 服务不使用。
+Pillow>=10.0

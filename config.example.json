@@ -1,0 +1,52 @@
+{
+  "price_min": 1.0,
+  "price_max": 30.0,
+  "min_amount": 120000000,
+  "min_turnover": 0.8,
+  "max_turnover": 25.0,
+  "max_price_rise_7d": 35.0,
+  "max_k_fetch": 0,
+  "workers": 8,
+  "min_score": 0,
+  "min_rr": 1.0,
+  "max_signal_bar_pct": 5.0,
+  "exit_mode": "pct",
+  "div_higher_tf": false,
+  "m30_gap_cap": 7.0,
+  "m30_join_day": true,
+  "top_n": 20,
+  "include_bj": false,
+  "include_star": false,
+  "include_chinext": false,
+  "exclude_types": ["一买"],
+  "webhook": "",
+  "notify": {
+    "channel": "feishu",
+    "url": "",
+    "key": "",
+    "token": "",
+    "secret": "",
+    "chat_id": "",
+    "targets": [
+      { "channel": "feishu", "url": "https://open.feishu.cn/open-apis/bot/v2/hook/xxx" },
+      { "channel": "dingtalk", "url": "https://oapi.dingtalk.com/robot/send?access_token=xxx", "secret": "SECxxxx" }
+    ],
+    "smtp": {
+      "host": "",
+      "port": 465,
+      "user": "",
+      "password": "",
+      "to": ""
+    }
+  },
+  "api_token": "",
+  "monitor_interval": 90,
+  "pool_enabled": true,
+  "pool_file": "universe.json",
+  "min_amount_pool_core": 30000000,
+  "min_amount_pool_candidate": 50000000,
+  "storage": "dual",
+  "db_file": "out/scan.db",
+  "data_dir": "data",
+  "data_keep_days": 400
+}
