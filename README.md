@@ -7,6 +7,8 @@
 [![Local-first](https://img.shields.io/badge/运行方式-本地直跑-green)](#快速开始)
 [![Tests](https://img.shields.io/badge/测试-234%20个单测-brightgreen)](#测试)
 
+> 如果你需要一套不依赖订阅行情、数据留在本机的选股复盘流程，欢迎收藏本仓库，便于跟踪后续更新。
+
 ---
 
 ## 界面一览
@@ -103,7 +105,8 @@ structure-scan 把这三件事拆成可复现的本地流程：**先筛池子 �
 环境要求：**Windows + Python 3.11+**；运行时只用标准库，无需 `pip install` 业务依赖（`Pillow` 仅用于重新生成图标，可选）。
 
 ```powershell
-cd D:\workspaces\structure-scan
+# 进入项目根目录（按你实际克隆位置）
+cd structure-scan
 
 # 1. 复制配置（把真实配置与凭据留在本地，不入库）
 Copy-Item config.example.json config.json
@@ -167,5 +170,13 @@ python -m unittest discover tests
 ## 开源协议
 
 本项目以 **MIT License** 发布，可自由使用、修改与再分发，保留版权声明即可。详见 [LICENSE](LICENSE)。
+
+<div align="center">
+
+**觉得这套本地选股复盘流程有用？** 点个 Star 跟踪更新 · 反馈与改进欢迎在 Issue 区交流
+
+GitHub：[smallanorak/structure-scan](https://github.com/smallanorak/structure-scan)  ·  Gitee：[cxb-work/structure-scan](https://gitee.com/cxb-work/structure-scan)
+
+</div>
 
 > **免责声明**：本项目为技术结构分析与决策辅助工具，所有输出仅作研究参考，**不构成任何投资建议**。据此操作产生的盈亏由使用者自行承担。
