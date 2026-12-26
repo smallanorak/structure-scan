@@ -173,7 +173,7 @@ python -m unittest discover tests
 
 <div align="center">
 
-**觉得这套本地选股复盘流程有用？** 点个 Star 跟踪更新 · 反馈与改进欢迎在 Issue 区交流
+**这套本地选股复盘流程如果对你有帮助，欢迎点个 Star 跟踪更新；反馈和建议都欢迎在 Issue 区交流，感谢支持。**
 
 GitHub：[smallanorak/structure-scan](https://github.com/smallanorak/structure-scan)  ·  Gitee：[cxb-work/structure-scan](https://gitee.com/cxb-work/structure-scan)
 
