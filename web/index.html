@@ -220,9 +220,9 @@ font-size:13px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
       <button onclick="addByCode('held')">加已购</button>
       <button onclick="addByCode('watch')">加观望</button>
       <button onclick="refreshNow()" id="btnRefresh">重新扫描</button>
-      <a href="/pool" onclick="event.preventDefault();location.href='/pool?token='+encodeURIComponent(typeof TOKEN!=='undefined'?TOKEN:'')" style="padding:6px 10px;border-radius:7px;border:1px solid #2f4570;color:#a8c4ff;text-decoration:none;font-size:12px">系统评分榜</a>
-      <a href="/board" onclick="event.preventDefault();location.href='/board?token='+encodeURIComponent(typeof TOKEN!=='undefined'?TOKEN:'')" style="padding:6px 10px;border-radius:7px;border:1px solid #2f4570;color:#a8c4ff;text-decoration:none;font-size:12px">决策总表</a>
-      <a href="/hot" title="涨停/连板/情绪温度 + 首板回踩候选（与主池隔离，不推送）" onclick="event.preventDefault();location.href='/hot?token='+encodeURIComponent(typeof TOKEN!=='undefined'?TOKEN:'')" style="padding:6px 10px;border-radius:7px;border:1px solid #5a451a;color:#d9a441;text-decoration:none;font-size:12px">投机池</a>
+      <a href="/pool" style="padding:6px 10px;border-radius:7px;border:1px solid #2f4570;color:#a8c4ff;text-decoration:none;font-size:12px">系统评分榜</a>
+      <a href="/board" style="padding:6px 10px;border-radius:7px;border:1px solid #2f4570;color:#a8c4ff;text-decoration:none;font-size:12px">决策总表</a>
+      <a href="/hot" title="涨停/连板/情绪温度 + 首板回踩候选（与主池隔离，不推送）" style="padding:6px 10px;border-radius:7px;border:1px solid #5a451a;color:#d9a441;text-decoration:none;font-size:12px">投机池</a>
     </div>
     <span class="badge-live" id="live"><span class="dot off"></span>未连接</span>
     <span class="badge-live" id="dataTime" style="order:0;color:#8b98a9"></span>
@@ -385,11 +385,19 @@ function freshnessCheck(){
   updateDataTime();
 }
 
-// 写接口口令：从 ?token= 读一次存本地，之后所有 POST 带上
-const TOKEN = (() => {
-  const q = new URLSearchParams(location.search).get('token');
-  if(q){ try{ localStorage.setItem('tk', q); }catch(e){} return q; }
-  try{ return localStorage.getItem('tk') || ''; }catch(e){ return ''; }
+// 访问口令只存 localStorage，不拼进 URL；旧书签带的 ?token= 只读一次并立即从地址栏清除
+let TOKEN = (() => {
+  try{
+    const u = new URL(location.href);
+    const q = u.searchParams.get('token');
+    if(q){
+      localStorage.setItem('tk', q);
+      u.searchParams.delete('token');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+      return q;
+    }
+    return localStorage.getItem('tk') || '';
+  }catch(e){ return ''; }
 })();
 const HDR = () => ({'Content-Type':'application/json', 'X-Token': TOKEN});
 // 外部字符串（股票名、原因）插进 innerHTML 前转义，避免行情源里带标签把页面打乱
@@ -438,8 +446,7 @@ function condHtml(r){
 function needToken(){
   el('grid').innerHTML = `<div class="empty" style="grid-column:1/-1">
     这个页面需要访问口令（防止同一 WiFi 下别人看到你的持仓和评分）。<br><br>
-    口令在<b>本机</b>打开页面时显示在最底部（形如 <code>?token=xxxxxxxx</code>）。<br>
-    也可以直接粘贴到下面，保存后自动刷新：
+    口令在本机打开页面时显示在最底部（页面自动读取，无需粘贴）；手机/其他设备请将本机显示的口令粘贴到下面，保存后自动刷新：
     <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
       <input id="tkIn" placeholder="粘贴口令" style="padding:6px 10px;border-radius:6px;border:1px solid #2f4570;background:#0e1420;color:#e6edf3;min-width:220px">
       <button onclick="saveToken()" style="padding:6px 14px">保存并刷新</button>
@@ -739,7 +746,7 @@ async function renderHold(force, quiet){
     const url = '/api/advice' + (force ? '?refresh=1' : '');
     const r = await fetch(url, {headers:{'X-Token': TOKEN}, cache:'no-store'});
     if(r.status === 401){
-      g.innerHTML = `<div class="empty" style="grid-column:1/-1">读取持仓需要口令：请用带 <b>?token=</b> 的链接打开本页</div>`;
+      g.innerHTML = `<div class="empty" style="grid-column:1/-1">读取持仓需要口令：请在首页输入访问口令后重试</div>`;
       return;
     }
     j = await r.json();
@@ -1416,6 +1423,11 @@ async function checkStatus(){
     const s = await (await fetch('/api/status', {cache: 'no-store', signal: ctl.signal})).json();
     clearTimeout(tid);
     SVC_DOWN = false; SVC_NEVER = false;
+    // 本机页面自动从 /api/status 取得的 local_token 保存口令（仅 127.0.0.1 请求返回该字段）
+    if(!TOKEN && s.local_token){
+      TOKEN = s.local_token;
+      try{ localStorage.setItem('tk', TOKEN); }catch(e){}
+    }
     S.consist = s.consistency || null;
     if(s.server_time){                                    // 用服务器时间校正本机时钟
       const t = new Date(s.server_time.replace(' ', 'T'));
@@ -1426,7 +1438,8 @@ async function checkStatus(){
     if(s.lan_ip && s.port){
       const host = location.hostname;
       if(host === '127.0.0.1' || host === 'localhost'){
-        el('lanHint').innerHTML = `手机同 WiFi 访问：<b style="color:#a8c4ff">http://${s.lan_ip}:${s.port}/?token=${TOKEN}</b>（Safari/Chrome 打开后「添加到主屏幕」即为 App；不带 token 只能看，不能改标签）`;
+        const tkHtml = TOKEN ? `；访问口令：<code>${esc(TOKEN)}</code>（首次在手机页面底部粘贴，之后自动记住）` : '';
+        el('lanHint').innerHTML = `手机同 WiFi 访问：<b style="color:#a8c4ff">http://${s.lan_ip}:${s.port}/</b>（Safari/Chrome 打开后「添加到主屏幕」即为 App${tkHtml}）`;
       } else {
         el('lanHint').innerHTML = '';
       }

@@ -34,7 +34,7 @@ footer{padding:16px 22px;color:var(--dim);font-size:12px;border-top:1px solid va
 <body>
 <header>
   <h1>决策总表 <span class="note">结构选股台</span></h1>
-  <a href="/?token=" id="back" class="note">← 今日推荐</a>
+  <a href="/" id="back" class="note">← 今日推荐</a>
   <span class="pill">日期 <b id="s-date">–</b></span>
   <span class="pill">入选 <b id="s-pick">–</b></span>
   <span class="pill">有买点 <b id="s-sig">–</b></span>
@@ -47,9 +47,29 @@ footer{padding:16px 22px;color:var(--dim);font-size:12px;border-top:1px solid va
 <footer>评分回答「值不值得买」，结构回答「现在是不是买点」；两者同时成立才是可执行标的。以上为技术结构分析，不构成投资建议。</footer>
 
 <script>
-const QS = new URLSearchParams(location.search);
-const TOKEN = QS.get('token') || '';
 const el = id => document.getElementById(id);
+// 访问口令只存 localStorage；旧链接 ?token= 读一次并立即从地址栏清除
+let TOKEN = (() => {
+  try{
+    const u = new URL(location.href);
+    const q = u.searchParams.get('token');
+    if(q){
+      localStorage.setItem('tk', q);
+      u.searchParams.delete('token');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+      return q;
+    }
+    return localStorage.getItem('tk') || '';
+  }catch(e){ return ''; }
+})();
+async function ensureLocalToken(){
+  if(TOKEN) return;
+  try{
+    const s = await (await fetch('/api/status')).json();
+    if(s.local_token){ TOKEN = s.local_token; localStorage.setItem('tk', TOKEN); }
+  }catch(e){}
+}
+const HDR = () => ({'Content-Type':'application/json','X-Token':TOKEN});
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // 极简 md 渲染：本项目只产出这几类语法，够用且不容易被注入
@@ -87,7 +107,8 @@ function inline(s){
 
 async function load(){
   try{
-    const r = await fetch('/api/v2/board' + (TOKEN? '?token='+encodeURIComponent(TOKEN):''), {headers:{'X-Token':TOKEN}});
+    await ensureLocalToken();
+    const r = await fetch('/api/v2/board', {headers:{'X-Token':TOKEN}});
     const j = await r.json();
     if(j.error) throw new Error(j.error);
     el('s-date').textContent = j.date || '—';
@@ -104,6 +125,7 @@ async function load(){
 async function rebuild(){
   const b = el('btnBuild'); b.disabled = true; b.textContent = '生成中…';
   try{
+    await ensureLocalToken();
     const r = await fetch('/api/v2/board/build', {method:'POST', headers:{'Content-Type':'application/json','X-Token':TOKEN}, body:'{}'});
     const j = await r.json();
     if(j.error) throw new Error(j.error);
@@ -112,7 +134,6 @@ async function rebuild(){
   finally{ b.disabled = false; b.textContent = '重新生成'; }
 }
 
-el('back').href = '/?token=' + encodeURIComponent(TOKEN);
 load();
 </script>
 </body>

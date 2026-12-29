@@ -57,7 +57,7 @@ tr.row.on{background:#1d2735}
 <body>
 <header>
   <h1>系统评分榜 <span class="note">结构选股台</span></h1>
-  <a href="/?token=" id="back">← 今日推荐</a>
+  <a href="/" id="back">← 今日推荐</a>
   <span class="pill">池内 <b id="s-total">–</b></span>
   <span class="pill" title="入选 = 过完全部五道闸；不凑数、不按前 N 只截断">入选 <b id="s-pick">–</b></span>
   <span class="pill">核心 <b id="s-core">–</b></span>
@@ -87,8 +87,27 @@ tr.row.on{background:#1d2735}
 </div>
 
 <script>
-const QS = new URLSearchParams(location.search);
-const TOKEN = QS.get('token') || '';
+// 访问口令只存 localStorage；旧链接 ?token= 读一次并立即从地址栏清除
+let TOKEN = (() => {
+  try{
+    const u = new URL(location.href);
+    const q = u.searchParams.get('token');
+    if(q){
+      localStorage.setItem('tk', q);
+      u.searchParams.delete('token');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+      return q;
+    }
+    return localStorage.getItem('tk') || '';
+  }catch(e){ return ''; }
+})();
+async function ensureLocalToken(){
+  if(TOKEN) return;
+  try{
+    const s = await (await fetch('/api/status')).json();
+    if(s.local_token){ TOKEN = s.local_token; localStorage.setItem('tk', TOKEN); }
+  }catch(e){}
+}
 const HDR = () => ({'Content-Type':'application/json','X-Token':TOKEN});
 const el = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -105,6 +124,7 @@ const DIM_W = {quality:26.7, demand:20, valuation:20, moat:13.3, catalyst:13.3, 
   policy:0, supply:0, society:0};
 
 async function api(path, opt){
+  await ensureLocalToken();
   const r = await fetch(path, Object.assign({headers:HDR()}, opt||{}));
   const j = await r.json().catch(()=>({error:'返回不是 JSON'}));
   if(!r.ok || j.error) throw new Error(j.error || ('HTTP '+r.status));
@@ -278,7 +298,6 @@ async function runScore(){
   }
 }
 
-el('back').href = '/?token=' + encodeURIComponent(TOKEN);
 load();
 </script>
 </body>

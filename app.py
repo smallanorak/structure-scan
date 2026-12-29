@@ -1059,11 +1059,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.client_address[0] in ("127.0.0.1", "::1")
 
     def _token_ok(self):
-        """口令比对：请求头优先，其次 ?token=；没有或错都算失败。"""
+        """口令比对：仅接受 X-Token 请求头；不接受 URL query，避免口令进入历史/日志/Referer。"""
         got = (self.headers.get("X-Token") or "").strip()
-        if not got:
-            qs = parse_qs(urlparse(self.path).query)
-            got = (qs.get("token") or [""])[0].strip()
         return bool(got) and got == api_token()
 
     def _read_body(self, limit=65536):
@@ -1100,7 +1097,7 @@ class Handler(BaseHTTPRequestHandler):
         # 它是"服务活着吗"的探针（启动脚本和页面都靠它），不含持仓与名单。
         if (path.startswith("/api/") and path != "/api/status"
                 and not self._is_local() and not self._token_ok()):
-            return self._json({"error": "需要访问口令：请用带 ?token= 的链接打开（页面底部可复制）",
+            return self._json({"error": "需要访问口令：请在页面底部输入访问口令（X-Token）",
                                "need_token": True}, 401)
         if path in ("/", "/index.html"):
             fp = os.path.join(WEB, "index.html")
@@ -1287,7 +1284,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             # 持仓/成本价属于隐私：本机（127.0.0.1）放行，局域网必须带口令
             if not self._is_local() and not self._token_ok():
-                return self._json({"error": "读取持仓需要口令：请用带 ?token= 的链接打开"}, 401)
+                return self._json({"error": "读取持仓需要口令：请先在页面输入访问口令"}, 401)
             return self._json(_read_json(STATE, {}))
 
         if path == "/api/status":
@@ -1306,6 +1303,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"refreshing": busy, "last": last,
                                "generated_at": gen, "data_age_sec": age,
                                "lan_ip": _lan_ip(), "port": PORT[0],
+                               # 仅本机回环请求可拿到启动口令，供本机页面自动保存到 localStorage；
+                               # 局域网/远端请求该字段恒为空，避免 /api/status 变成口令泄露口。
+                               "local_token": api_token() if self._is_local() else "",
                                "data": store.stats(),
                                "kline": store.kline_stats(),
                                "db": db_mod.stats(),
@@ -1315,7 +1315,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/advice":
             # 含成本价，和 /api/state 同级保护：本机放行，局域网必须带口令
             if not self._is_local() and not self._token_ok():
-                return self._json({"error": "读取持仓建议需要口令：请用带 ?token= 的链接打开"}, 401)
+                return self._json({"error": "读取持仓建议需要口令：请先在页面输入访问口令"}, 401)
             qs = parse_qs(urlparse(self.path).query)
             force = (qs.get("refresh") or [""])[0] == "1"
             try:
@@ -1391,7 +1391,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         # 写接口一律校验口令：局域网里别人能看行情，但不能改你的持仓和参数
         if path.startswith("/api/") and not self._token_ok():
-            return self._json({"error": "缺少或错误的口令（X-Token），请在带 ?token= 的链接里操作"}, 401)
+            return self._json({"error": "缺少或错误的口令（X-Token），请先在页面输入访问口令后重试"}, 401)
 
         if path == "/api/refresh":
             ok = start_refresh("手动刷新", push=False)
@@ -1682,14 +1682,13 @@ def main():
     if not os.path.exists(os.path.join(OUT, "data.json")):
         print("提示：尚未生成数据，请先运行  python run.py --all")
 
-    tk = api_token()
     # 单实例保护：Windows 的 SO_REUSEADDR 允许两个进程同时占同一端口，
     # 会出现"旧进程还在服务、新代码不生效"，先探一下端口。
     # 已经在跑时不报错退出，而是直接把面板打开——桌面图标的意义是"看面板"，
     # 不是"再启一个服务"（自启已经把服务拉起来了）。
     try:
         if _port_alive(args.port):
-            url = f"http://127.0.0.1:{args.port}/?token={tk}"
+            url = f"http://127.0.0.1:{args.port}/"
             print(f"服务已在运行，直接打开面板：{url}")
             log(f"[boot] 已有实例在跑，打开面板 {url}")
             if not args.no_browser:
@@ -1710,10 +1709,10 @@ def main():
         threading.Thread(target=_scheduler, daemon=True).start()
         threading.Thread(target=_monitor_loop, daemon=True).start()
         _catch_up()
-    url = f"http://127.0.0.1:{args.port}/?token={tk}"
-    lan = f"http://{_lan_ip()}:{args.port}/?token={tk}"
+    url = f"http://127.0.0.1:{args.port}/"
+    lan = f"http://{_lan_ip()}:{args.port}/"
     print(f"服务已启动：{url}")
-    print(f"手机/局域网：{lan}   （带 token 的链接才能改持仓标签）")
+    print(f"手机/局域网：{lan}   （首次打开后在页面底部输入访问口令；口令不放进 URL）")
     log(f"[boot] host={args.host} port={args.port}")
     if not args.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()

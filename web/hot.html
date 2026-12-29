@@ -58,8 +58,8 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 40px;font-size:11px;color:v
   <h1>投机池</h1>
   <span class="dim" style="font-size:12px" id="stamp">—</span>
   <div class="spacer"></div>
-  <a class="nav" href="/?token=" id="backlink">← 主面板</a>
-  <a class="nav" href="/board?token=" id="boardlink">决策总表</a>
+  <a class="nav" href="/" id="backlink">← 主面板</a>
+  <a class="nav" href="/board" id="boardlink">决策总表</a>
   <button class="act" id="btnScan" onclick="scan()">现在扫描</button>
 </div></header>
 
@@ -91,10 +91,27 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 40px;font-size:11px;color:v
 </footer>
 
 <script>
-const TOKEN = new URLSearchParams(location.search).get('token') || localStorage.getItem('tk') || '';
-if (TOKEN) localStorage.setItem('tk', TOKEN);
-document.getElementById('backlink').href = '/?token=' + TOKEN;
-document.getElementById('boardlink').href = '/board?token=' + TOKEN;
+// 访问口令只存 localStorage；旧链接 ?token= 读一次并立即从地址栏清除
+let TOKEN = (() => {
+  try{
+    const u = new URL(location.href);
+    const q = u.searchParams.get('token');
+    if(q){
+      localStorage.setItem('tk', q);
+      u.searchParams.delete('token');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+      return q;
+    }
+    return localStorage.getItem('tk') || '';
+  }catch(e){ return ''; }
+})();
+async function ensureLocalToken(){
+  if(TOKEN) return;
+  try{
+    const s = await (await fetch('/api/status')).json();
+    if(s.local_token){ TOKEN = s.local_token; localStorage.setItem('tk', TOKEN); }
+  }catch(e){}
+}
 const HDR = () => ({'X-Token': TOKEN, 'Content-Type': 'application/json'});
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f2 = v => (v == null ? '—' : Number(v).toFixed(2));
@@ -208,7 +225,7 @@ function lhbBox(b){
 
 async function load(){
   let j;
-  try{ j = await (await fetch('/api/v2/hot?token=' + encodeURIComponent(TOKEN))).json(); }
+  try{ await ensureLocalToken(); j = await (await fetch('/api/v2/hot', {headers: HDR()})).json(); }
   catch(e){
     document.getElementById('emoSec').innerHTML = '<h4>情绪温度</h4><div class="empty">接口不通：检查服务是否在跑</div>';
     return;
@@ -237,7 +254,7 @@ async function load(){
 async function scan(){
   const btn = document.getElementById('btnScan');
   btn.disabled = true; btn.textContent = '扫描中…';
-  try{ await fetch('/api/v2/hot/scan?token=' + encodeURIComponent(TOKEN), {method:'POST', headers: HDR()}); }
+  try{ await ensureLocalToken(); await fetch('/api/v2/hot/scan', {method:'POST', headers: HDR()}); }
   catch(e){}
   setTimeout(() => { btn.textContent = '现在扫描'; load(); }, 6000);
 }
