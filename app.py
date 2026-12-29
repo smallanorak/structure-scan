@@ -1665,8 +1665,8 @@ def _port_alive(port):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--host", default="0.0.0.0",
-                    help="0.0.0.0 = 允许手机同 WiFi 访问；127.0.0.1 = 仅本机")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="默认 127.0.0.1 仅本机可访问；确需手机同 WiFi 访问时显式传 --host 0.0.0.0")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--no-scheduler", action="store_true", help="不开定时自动刷新")
     args = ap.parse_args()
