@@ -132,8 +132,7 @@ python app.py
 
 ### 配置推送通道
 
-编辑 `config.json` 的 
-otify` 段，选一个通道填 webhook/地址即可；多通道写进 `targets` 数组会同时推送。自测一条：
+编辑 `config.json` 的 `notify` 段，选一个通道填 webhook/地址即可；多通道写进 `targets` 数组会同时推送。自测一条：
 
 ```powershell
 python notify.py "测试"
@@ -190,10 +189,9 @@ GitHub：[smallanorak/structure-scan](https://github.com/smallanorak/structure-s
 
 > **免责声明**：本项目为技术结构分析与决策辅助工具，所有输出仅作研究参考，**不构成任何投资建议**。据此操作产生的盈亏由使用者自行承担。
 
----
-
 ## 联系与咨询
 
 - 联系邮箱：[cxb_work@aliyun.com](mailto:cxb_work@aliyun.com)
 - 可承接：软件定制、运维托管、生产问题排查
 - 了解更多：[smallanorak.github.io](https://smallanorak.github.io/)
+
